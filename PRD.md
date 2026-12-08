@@ -14,6 +14,7 @@ Aplikasi Laravel untuk arsip, analisis, tren, dan clustering pemberitaan milik B
 | Framework | Laravel ^13, PHP ^8.3 |
 | Basis data / cache / sesi | MySQL, driver `database`, tanpa Redis |
 | Frontend | Blade, Vite ^8, Tailwind ^4, Alpine ^3.15, Chart.js ^4.5 |
+| Animasi & motion | **GSAP ^3**, **Motion** (paket npm `motion`), **Lenis ^1** — *rencana, dipasang & dipakai pada Tahap 6 (halaman depan publik & mode pemantau), bukan panel admin* |
 | Clustering | PHP murni (TF-IDF), tanpa Python dan tanpa API eksternal |
 | Test | Pest |
 | Lokal | Laragon |
@@ -170,6 +171,8 @@ Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kateg
 - **Halaman depan publik:** hero `rounded-2xl border-line bg-white p-10`; judul `text-3xl font-bold tracking-tight text-ink`; maksimal **dua** tombol aksi (Masuk `bg-brand`, Pemantau `border border-black/10`).
 - **Layout pemantau:** header publik `h-16 px-6 bg-white border-b border-line` (bukan sidebar), tautan "Masuk" di kanan menuju `/login`, konten `bg-canvas` dengan card yang sama.
 - Setiap tabel dan grafik punya empty state. Setiap grafik punya label atau legenda.
+- **Animasi (GSAP / Motion / Lenis) — hanya untuk halaman publik & mode pemantau:** reveal saat scroll, hover halus, transisi antar seksi, dan smooth scroll (Lenis). Panel admin tetap **minim animasi** (hanya transisi hover/modal).
+- Durasi animasi 150–400 ms dengan easing halus; **jangan** menganimasikan tabel/grafik data, jangan menunda interaksi, dan **wajib mematikan** animasi + smooth scroll bila `prefers-reduced-motion: reduce`.
 
 **DILARANG:** gradient halaman, `shadow-xl`/`shadow-2xl`, `rounded-full` pada card atau tombol besar (khusus ikon/chip/pill kecil boleh), ikon navigasi filled, aksen berbeda tiap halaman.
 
@@ -208,7 +211,7 @@ Rute internal wajib `auth`; rute `/` dan `/pemantau/*` **tanpa** `auth`. Aksi tu
 3. Dashboard dan Analisis.
 4. Trend Berita.
 5. Clustering.
-6. Halaman depan publik dan mode pemantau (read-only tanpa login).
+6. Halaman depan publik dan mode pemantau (read-only tanpa login) — memakai **GSAP + Motion + Lenis** untuk animasi & smooth scroll, dengan penghormatan `prefers-reduced-motion`.
 7. Data contoh (khusus lokal), cek keamanan, README.
 
 > Catatan: **Kategori Berita (CRUD)** dan **refresh desain + palet warna biru/kuning** ditambahkan atas permintaan pemilik proyek setelah Tahap 2, di luar urutan tahap di atas.

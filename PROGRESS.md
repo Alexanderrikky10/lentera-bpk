@@ -322,6 +322,7 @@ php artisan serve                    # jalankan aplikasi
 - [ ] **Unit test** untuk logika clustering + halaman hasil
 
 ### Tahap 6 — Halaman Depan Publik & Mode Pemantau ⏳
+- [ ] **Pasang & pakai GSAP, Motion, dan Lenis** (animasi reveal/hover/transisi + smooth scroll) **hanya** di halaman publik & pemantau; hormati `prefers-reduced-motion`; panel admin tetap minim animasi
 - [ ] `GET /` halaman depan menarik: hero + angka publik + 5 berita terbaru + tombol **Masuk** & **Masuk ke Pemantau**
 - [ ] `/pemantau`, `/pemantau/news`, `/pemantau/analysis`, `/pemantau/trends`, `/pemantau/clustering` — **read-only tanpa login**, tanpa ekspor, tanpa berita terhapus, layout header publik
 - [ ] Test: pemantau terbuka tanpa login, aksi tulis tetap tertutup, tidak membocorkan data internal
@@ -357,6 +358,7 @@ php artisan serve                    # jalankan aplikasi
 | 17 | Grafik dashboard | Tren 12 bulan = line biru; kategori = doughnut biru/kuning dengan legenda jumlah + persentase berkoma |
 | 18 | Query bulanan portabel | `substr(news.published_at, 1, 7)` + `groupByRaw` (jalan di MySQL & SQLite) |
 | 19 | Bucket trend | Hitung per tanggal (`whereDate` + group by tanggal), lalu kelompokkan ke minggu (mulai Senin)/bulan di PHP; kunci tanggal dinormalisasi `substr(...,0,10)` karena SQLite menyimpan datetime |
+| 20 | Animasi (permintaan pemilik proyek) | **GSAP** + **Motion** (npm `motion`) + **Lenis**; dipakai **hanya** di halaman depan publik & mode pemantau (Tahap 6), panel admin tetap minim animasi, wajib hormati `prefers-reduced-motion` |
 
 ---
 
@@ -413,3 +415,5 @@ php artisan serve                    # jalankan aplikasi
 11. Test tanggal memakai `now()->addDays(2)` untuk kasus "melebihi hari ini" agar tidak flaky saat test dijalankan lewat tengah malam.
 12. Token `brand-soft` **dihapus**, diganti `gold` (`#FDB715`). Jangan memakai `brand-soft` lagi di view baru.
 13. Halaman Kategori menampilkan error `category` di atas tabel (bukan di dalam form) karena penolakan hapus terjadi di level daftar.
+14. **GSAP, Motion, dan Lenis BELUM terpasang** (keputusan pemilik proyek: dicatat dulu, dipasang pada Tahap 6). Jangan `import`/menambah dependency ini sebelum Tahap 6 dimulai dan disetujui.
+15. Kelola kategori & hapus permanen berita hanya untuk peran berhak; cek ulang middleware saat menambah rute baru.
