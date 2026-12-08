@@ -102,6 +102,7 @@ php artisan serve                    # jalankan aplikasi
 | Komponen | `components/nav-link.blade.php` (aktif abu-abu, bukan biru), `card.blade.php` (+ slot icon/actions), **baru** `stat-card.blade.php`, **baru** `badge.blade.php`, `empty-state.blade.php`, `confirm-delete.blade.php` |
 | Halaman | `auth/login.blade.php`, `dashboard.blade.php` (4 KPI + 2 card chart placeholder), `news/{index,create,edit,show}.blade.php`, `analysis/trends/clustering/users/index.blade.php` |
 | Form | `components/news-form.blade.php` memakai `.field`/`.label`/`.btn-primary` |
+| Font | `vite.config.js` — Instrument Sans **400/500/600/700** (700 diperlukan untuk item menu aktif) |
 
 **Elemen referensi yang sengaja TIDAK ditiru** (bukan fitur LENTERA, tidak ada di PRD): bell notifikasi, toggle dark mode, kartu promo "Upgrade", grup avatar +2, hint ⌘K, dropdown workspace. Pencarian topbar dibuat **fungsional** (submit ke filter `/news?q=`).
 
@@ -112,6 +113,7 @@ php artisan serve                    # jalankan aplikasi
 - `vendor\bin\pest` → **63 passed (216 assertions)** (tidak ada test yang rusak akibat refactor)
 - Verifikasi browser headless (Chrome 158): run 1 = 7/7 passed (login, login-submit, dashboard, monitoring berita, detail berita, pengguna, nav mobile); run 2 (setelah full-bleed) = 5/5 passed — shell di `x:0,y:0, 1440×900`, `border-radius: 0`, `border: 0`, body padding 0, sidebar `0,0 256×900` + pembatas 1px, header `position: sticky; top: 0`, mobile 390 tanpa overflow horizontal (tabel scroll di dalam kontainernya).
 - Screenshot terbaru: `docs/screenshots/01-login.png`, `02-dashboard.png`, `03-monitoring-berita.png`, `05-mobile-berita.png`
+- **Sidebar lebih bold (revisi pemilik proyek):** semua item menu `font-semibold` (600), item aktif `font-bold` (700) + latar `black/[0.05]` + teks `ink`; diverifikasi di browser (computed weight 600/700) dan weight 700 tersedia di build (`instrument-sans-700-normal`)
 
 ---
 
@@ -276,6 +278,8 @@ php artisan serve                    # jalankan aplikasi
 | 12 Agu 2026 | Tahap 2: Monitoring Berita (service, form request, CRUD, filter, ekspor CSV, dedup/restore, factory) | **63 test lulus**, smoke test 6 langkah lolos |
 | 12 Agu 2026 | Dibuat `PROGRESS.md` (berkas ini) sebagai daftar status tunggal | — |
 | 12 Agu 2026 | **Refresh desain** mengikuti referensi Prodex: token warna, floating shell, sidebar 2 seksi + pill instansi, topbar baru, komponen `stat-card`/`badge`, refactor seluruh halaman & form | 63 test lulus, CSS 55.95 kB, **7/7 verifikasi visual** lolos, 4 screenshot |
+| 12 Agu 2026 | Panel admin dibuat **full screen tanpa gap** (shell `min-h-screen w-full`, sidebar `h-screen` sticky, topbar sticky) | 5/5 verifikasi visual lolos (shell 0,0 1440×900, radius 0) |
+| 12 Agu 2026 | **Sidebar dibuat lebih bold** (menu 600, aktif 700) + weight 700 Instrument Sans di `vite.config.js`; perbaiki test flaky "tanggal melebihi hari ini" (pakai `addDays(2)` karena dijalankan lewat tengah malam) | 63 test lulus |
 
 ---
 
@@ -290,3 +294,5 @@ php artisan serve                    # jalankan aplikasi
 7. **Aset desain:** `docs/reference/` (gambar acuan Prodex) dan `docs/screenshots/` (hasil implementasi). Perbarui screenshot setiap ada perubahan tampilan besar.
 8. **Data contoh lokal:** 3 berita + media/isu contoh ada di database dev (hasil `LocalSampleSeeder`). Seeder ini **tidak** dipanggil `DatabaseSeeder`; jalankan manual `php artisan db:seed --class=LocalSampleSeeder`. Membersihkan seluruh data: `php artisan migrate:fresh --seed`.
 9. Komponen desain baru dipakai ulang di tahap berikutnya: `x-stat-card` (KPI), `x-badge` (status/kategori), kelas `.field` / `.btn-primary` / `.table-head`.
+10. **Font di mode dev:** CSS dari Vite dev server **tidak memuat `@font-face`** Instrument Sans (keterbatasan plugin fonts), sehingga browser memakai font sistem saat `npm run dev`; pada `npm run build` font Instrument Sans lengkap (400/500/600/700) dimuat dari `public/build/assets/fonts-*.css`. Bila ingin tipografi dev = produksi, perlu self-host font (belum dikerjakan, menunggu persetujuan).
+11. Test tanggal memakai `now()->addDays(2)` untuk kasus "melebihi hari ini" agar tidak flaky saat test dijalankan lewat tengah malam.

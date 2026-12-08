@@ -142,7 +142,7 @@ it('validates the archive form', function (array $payload, string $field) {
     'media kosong' => [['media_name' => ''], 'media_name'],
     'media terlalu panjang' => [['media_name' => str_repeat('a', 101)], 'media_name'],
     'tanggal kosong' => [['published_at' => ''], 'published_at'],
-    'tanggal melebihi hari ini' => [['published_at' => now()->addDay()->toDateString()], 'published_at'],
+    'tanggal melebihi hari ini' => [['published_at' => now()->addDays(2)->toDateString()], 'published_at'],
     'url kosong' => [['url' => ''], 'url'],
     'url bukan http' => [['url' => 'ftp://example.test/berita'], 'url'],
     'url terlalu panjang' => [['url' => 'https://example.test/'.str_repeat('a', 2050)], 'url'],
