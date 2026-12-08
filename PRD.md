@@ -122,7 +122,12 @@ Kelola daftar kategori yang dipakai pada form Monitoring Berita (Superuser & Adm
 - Hapus memakai konfirmasi modal; perubahan menampilkan notifikasi sukses.
 
 ### Analisis
-Apa yang paling banyak diberitakan pada periode terpilih (default tahun berjalan): peringkat isu, kategori, media beserta jumlah dan persentase. Klik baris membuka arsip terfilter.
+Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kategori, media** beserta jumlah dan persentase.
+- **Filter periode** di query string (`date_from`, `date_to`) dengan default **1 Januari tahun berjalan – hari ini**; tombol **Terapkan** dan **Tahun berjalan** untuk kembali ke default.
+- Tiga kartu peringkat (masing-masing **10 teratas**): nomor peringkat, nama, jumlah, persentase berkoma terhadap total berita periode, dan bar proporsi biru.
+- **Klik baris** membuka arsip terfilter: `/news?issue_id=…` / `category_id=…` / `media_id=…` **beserta parameter periode** sehingga isinya konsisten.
+- Berita tanpa isu tidak masuk peringkat isu; jumlahnya ditampilkan sebagai catatan (badge kuning) dan tetap dihitung pada kategori & media.
+- Ringkasan periode ("Periode … · N berita") ditampilkan di atas; semua angka berasal dari `NewsStatsService`; berita terhapus tidak dihitung; periode kosong menampilkan empty state.
 
 ### Trend Berita
 Jumlah berita per hari/minggu/bulan, filter kategori dan isu, perbandingan dengan periode sebelumnya yang sama panjang, 5 isu dengan kenaikan terbesar. Periode kosong tampil 0.

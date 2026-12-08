@@ -4,9 +4,9 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Agustus 2026 (Dashboard: filter + grafik kategori)
-**Test terakhir:** `83 passed (289 assertions)` — `vendor\bin\pest`
-**Verifikasi visual terakhir:** 5/5 passed — filter dashboard mengubah semua angka, grafik tren (line) & **grafik kategori (doughnut)** benar-benar ter-render, empty state saat filter kosong
+**Terakhir diperbarui:** 12 Agustus 2026 (Analisis: peringkat isu/kategori/media)
+**Test terakhir:** `91 passed (313 assertions)` — `vendor\bin\pest`
+**Verifikasi visual terakhir:** 4/4 passed — halaman Analisis default tahun berjalan, persentase berkoma (100,0% / 33,3%), klik baris membuka arsip terfilter dengan periode ikut terbawa, empty state periode kosong
 **Tahap aktif berikutnya:** Tahap 3 — Dashboard dan Analisis
 
 ---
@@ -20,7 +20,7 @@
 | 2 | Monitoring Berita: CRUD, filter, ekspor, feature test | ✅ **Selesai** | 63 test (216 asersi) + smoke test 6 langkah |
 | 2.5 | **Kategori Berita (CRUD)** + palet **biru `#004AAD`** & **kuning `#FDB715`** | ✅ **Selesai** | 74 test (252 asersi) + 6/6 verifikasi visual |
 | 3a | **Dashboard**: filter (tanggal/media/kategori/isu), metrik, grafik tren 12 bulan + **grafik kategori**, top 5 isu & media, 10 berita terbaru (`NewsStatsService`) | ✅ **Selesai** | 83 test (289 asersi) + 5/5 verifikasi visual |
-| 3b | Analisis: peringkat isu/kategori/media + klik ke arsip terfilter | ⏳ Belum | — |
+| 3b | **Analisis**: peringkat isu/kategori/media + persentase + klik ke arsip terfilter (periode ikut terbawa) | ✅ **Selesai** | 91 test (313 asersi) + 4/4 verifikasi visual |
 | 4 | Trend Berita | ⏳ Belum | — |
 | 5 | Clustering (`ClusteringService`) | ⏳ Belum | — |
 | 6 | Halaman depan publik + mode pemantau (tanpa login) | ⏳ Belum | — |
@@ -272,12 +272,23 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
-## Tahap Berikutnya (belum dikerjakan)
+## Tahap 3b — Analisis ✅
 
-### Tahap 3b — Analisis ⏳
-- [ ] Peringkat **isu, kategori, media** pada periode terpilih (default tahun berjalan) + jumlah + persentase (koma desimal)
-- [ ] Klik baris → arsip terfilter (`/news?issue_id=…` / `category_id` / `media_id`)
-- [ ] Test: angka analisis == arsip, berita terhapus tidak terhitung, periode kosong tampil 0
+- [x] `AnalysisController` (invokable) + `resources/views/analysis/index.blade.php` + komponen baru `x-ranking-list`
+- [x] Filter periode di query string (`date_from`, `date_to`), **default 1 Jan tahun berjalan – hari ini**, tombol Terapkan & **Tahun berjalan**
+- [x] Tiga kartu peringkat **10 teratas**: isu, kategori, media — nomor peringkat, jumlah, persentase berkoma, bar proporsi biru
+- [x] **Klik baris → arsip terfilter** (`issue_id` / `category_id` / `media_id`) **+ parameter periode** ikut terbawa
+- [x] Catatan kuning untuk berita **tanpa isu** (tidak masuk peringkat isu, tetap dihitung di kategori & media)
+- [x] Ringkasan “Periode … · N berita”, semua angka dari `NewsStatsService`, empty state saat periode kosong, validasi `date_to >= date_from`
+
+**Bukti**
+- `vendor\bin\pest` → **91 passed (313 assertions)**; Pint PASS; `npm run build` sukses
+- Verifikasi browser (4/4 passed): input tanggal `2026-01-01` / `2026-12-09`, baris “Periode 01 Jan 2026 – 09 Des 2026 · 3 berita”; Kategori `Pemeriksaan Keuangan 3 · 100,0%`, 3 isu & 3 media masing-masing `1 · 33,3%` (bar `rgb(0,74,173)`); klik baris Isu “Dana Desa” → `/news?date_from=2026-01-01&date_to=2026-12-09&issue_id=2` menampilkan **1 berita** dengan filter Isu terpilih; periode 2030 → “Belum ada berita pada periode ini”
+- Screenshot: `docs/screenshots/12-analisis.png`, `13-analisis-klik-arsip.png`
+
+---
+
+## Tahap Berikutnya (belum dikerjakan)
 
 ### Tahap 4 — Trend Berita ⏳
 - [ ] Jumlah berita per **hari/minggu/bulan** (query portabel MySQL + SQLite), filter kategori & isu
@@ -315,7 +326,7 @@ php artisan serve                    # jalankan aplikasi
 | 5 | Alur restore | Validasi gagal + kartu "Pulihkan berita terhapus" di halaman Tambah |
 | 6 | Kolom CSV | Judul, Media, Kategori, Isu, Tanggal Publikasi, URL, Ringkasan; delimiter koma; sel berbahaya diberi `'` |
 | 7 | Trend | Default granularitas **bulan**, rentang `date_from`/`date_to`, tombol harian/mingguan/bulanan (Tahap 4) |
-| 8 | Analisis | Default periode **tahun berjalan**, klik baris → `/news` terfilter (Tahap 3) |
+| 8 | Analisis | Default periode **1 Jan tahun berjalan – hari ini**, peringkat **10 teratas** per isu/kategori/media, klik baris → `/news` terfilter **+ periode** ikut terbawa |
 | 9 | Pembeda Superuser vs Admin | Kelola akun + hapus permanen berita (masih **asumsi**, menunggu konfirmasi) |
 | 10 | Saran otomatis media/isu | `<datalist>` bawaan browser, tanpa JS/package baru |
 | 11 | Referensi desain | **Prodex Admin Dashboard** (Dribbble); token `canvas #EBEBEE`, `ink #151515`, `brand #3D48E8`, `accent #E06542`, `line #ECECF0` |
@@ -329,7 +340,7 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
-## Inventaris Test (83 test / 289 asersi)
+## Inventaris Test (91 test / 313 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -342,6 +353,7 @@ php artisan serve                    # jalankan aplikasi
 | `tests/Feature/News/NewsExportTest.php` | 3 | Ekspor sesuai filter + header CSV, formula injection, tanpa berita terhapus |
 | `tests/Feature/Category/CategoryCrudTest.php` | 11 | Daftar + jumlah pemakai, tambah (spasi dirapikan), nama duplikat, validasi, ubah, hapus, **hapus ditolak bila terpakai**, akses dua peran, menu sidebar, guard guest |
 | `tests/Feature/Dashboard/DashboardStatsTest.php` | 9 | Metrik hanya berita aktif, filter tanggal/media/kategori/isu, seri 12 bulan, distribusi kategori + persentase, top isu/media, 10 terbaru, kanvas grafik, empty state, guard guest |
+| `tests/Feature/Analysis/AnalysisTest.php` | 8 | Default periode tahun berjalan, peringkat + persentase, tautan arsip terfilter, periode eksplisit, periode kosong, periode terbalik ditolak, berita terhapus diabaikan, guard guest |
 
 ---
 
@@ -360,6 +372,7 @@ php artisan serve                    # jalankan aplikasi
 | 12 Agu 2026 | **Sidebar dibuat lebih bold** (menu 600, aktif 700) + weight 700 Instrument Sans di `vite.config.js`; perbaiki test flaky "tanggal melebihi hari ini" (pakai `addDays(2)` karena dijalankan lewat tengah malam) | 63 test lulus |
 | 12 Agu 2026 | **Tahap 2.5:** CRUD Kategori Berita (menu Pengaturan, penjagaan hapus) + palet baru biru `#004AAD` / kuning `#FDB715` | **74 test lulus**, 6/6 verifikasi visual |
 | 12 Agu 2026 | **Tahap 3a:** `NewsStatsService` + dashboard (filter, 4 KPI, grafik tren 12 bulan, **grafik kategori**, top 5 isu/media, 10 terbaru) | **83 test lulus**, 5/5 verifikasi visual |
+| 12 Agu 2026 | **Tahap 3b:** halaman Analisis (peringkat isu/kategori/media 10 teratas, persentase berkoma, klik → arsip terfilter + periode, catatan berita tanpa isu) | **91 test lulus**, 4/4 verifikasi visual |
 
 ---
 

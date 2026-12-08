@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
@@ -40,7 +41,7 @@ Route::middleware('auth')->group(function () {
         ->except(['show'])
         ->middleware('role:superuser,admin');
 
-    Route::view('/analysis', 'analysis.index')->name('analysis.index');
+    Route::get('/analysis', AnalysisController::class)->name('analysis.index');
     Route::view('/trends', 'trends.index')->name('trends.index');
     Route::view('/clustering', 'clustering.index')->name('clustering.index');
 
