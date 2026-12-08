@@ -73,6 +73,17 @@ it('throttles login after five failed attempts per minute', function () {
     $this->assertGuest();
 });
 
+it('authenticates a superuser with valid credentials', function () {
+    $superuser = User::factory()->superuser()->create(['password' => 'rahasia-123']);
+
+    $this->post('/login', [
+        'email' => $superuser->email,
+        'password' => 'rahasia-123',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($superuser);
+});
+
 it('logs out the admin', function () {
     $user = User::factory()->create();
 

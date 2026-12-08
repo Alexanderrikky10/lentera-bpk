@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\NewsController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -14,8 +15,30 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::view('/dashboard', 'dashboard')->name('dashboard');
-    Route::view('/news', 'news.index')->name('news.index');
+
+    // Monitoring Berita. Ekspor didaftarkan SEBELUM resource agar tidak tertangkap /news/{news}.
+    Route::get('/news/export', [NewsController::class, 'export'])
+        ->middleware('role:superuser,admin')
+        ->name('news.export');
+
+    Route::post('/news/{news}/restore', [NewsController::class, 'restore'])
+        ->withTrashed()
+        ->middleware('role:superuser,admin')
+        ->name('news.restore');
+
+    Route::delete('/news/{news}/force', [NewsController::class, 'forceDestroy'])
+        ->withTrashed()
+        ->middleware('role:superuser')
+        ->name('news.force-destroy');
+
+    Route::resource('/news', NewsController::class)
+        ->middleware('role:superuser,admin');
+
     Route::view('/analysis', 'analysis.index')->name('analysis.index');
     Route::view('/trends', 'trends.index')->name('trends.index');
     Route::view('/clustering', 'clustering.index')->name('clustering.index');
+
+    Route::view('/users', 'users.index')
+        ->middleware('role:superuser')
+        ->name('users.index');
 });

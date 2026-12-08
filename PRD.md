@@ -3,6 +3,7 @@
 Aplikasi Laravel untuk arsip, analisis, tren, dan clustering pemberitaan milik BPK RI Perwakilan Provinsi Kalimantan Barat (Lensa Tren dan Analisis Pemberitaan).
 
 > **ATURAN UNTUK CLINE:** Kalau ada permintaan yang ambigu, **tanyakan dulu sebelum eksekusi.** Kerjakan per tahap; setelah satu tahap selesai, jalankan test, laporkan, lalu **berhenti dan tunggu persetujuan.** Jangan menambah fitur atau package di luar berkas ini tanpa bertanya.
+> **Status pekerjaan** (apa yang sudah selesai, keputusan yang disepakati, dan bukti test) dicatat di `PROGRESS.md`. Baca berkas itu sebelum mulai; perbarui setelah satu tahap selesai.
 
 ---
 
@@ -19,15 +20,27 @@ Aplikasi Laravel untuk arsip, analisis, tren, dan clustering pemberitaan milik B
 
 Arsitektur: `Controller → Service → Model`, validasi lewat Form Request. Teks antarmuka berbahasa Indonesia, nama kode dan tabel berbahasa Inggris.
 
-**Di luar cakupan v1:** RSS/scraping otomatis, analisis sentimen, laporan AI, email terjadwal, SSO, halaman publik.
+**Di luar cakupan v1:** RSS/scraping otomatis, analisis sentimen, laporan AI, email terjadwal, SSO, registrasi mandiri (akun hanya dibuat lewat seeder/kelola Superuser).
 
 ---
 
-## Pengguna dan Menu
+## Peran, Pengguna, dan Menu
 
-Satu peran: **Admin**, dibuat lewat seeder. Tanpa registrasi. Login dibatasi 5 percobaan per menit.
+Tiga peran: **Superuser**, **Admin**, dan **Pemantau**.
 
-Sidebar: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering**
+| Peran | Login | Hak akses |
+| --- | --- | --- |
+| **Superuser** | Ya | Semua hak Admin, ditambah **kelola akun** (tambah, ubah, nonaktifkan akun superuser/admin) dan **hapus permanen** berita yang sudah di-soft delete. |
+| **Admin** | Ya | Dashboard, Monitoring Berita (tambah, detail, ubah, hapus = soft delete, pulihkan), ekspor CSV, Analisis, Trend Berita, Clustering. |
+| **Pemantau** | **Tidak** | Hanya melihat dari luar (read-only): beranda pemantau, arsip berita, Analisis, Trend Berita, dan hasil Clustering terakhir. Tanpa aksi tulis, tanpa ekspor, tanpa berita terhapus. |
+
+- **Satu halaman login** untuk Superuser dan Admin (`GET /login`), dibatasi 5 percobaan per menit. Tanpa registrasi.
+- Seeder membuat **satu akun superuser** dan **satu akun admin**.
+- Sidebar Superuser dan Admin sama; Superuser mendapat menu tambahan **Pengguna**.
+  *(Asumsi: hanya kelola akun yang membedakan Superuser dari Admin — mohon dikonfirmasi bila ada hak lain yang diinginkan.)*
+
+Sidebar Superuser/Admin: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering** (+ **Pengguna** khusus Superuser).
+Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clustering**.
 
 ---
 
@@ -35,7 +48,7 @@ Sidebar: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Cluster
 
 | Tabel | Kolom |
 | --- | --- |
-| `users` | name, email, password |
+| `users` | name, email, password, role (`superuser` / `admin`) |
 | `media` | name (unik) |
 | `categories` | name (unik) |
 | `issues` | name (unik) |
@@ -56,10 +69,25 @@ Semua tabel utama memakai `id` dan timestamps. Index pada `news.published_at` da
 - **Join manual tidak terkena global scope SoftDeletes.** Tulis `whereNull('news.deleted_at')` secara eksplisit.
 - **Persentase perubahan bernilai `null`** kalau periode sebelumnya nol; tampilkan "baru".
 - Persentase ditampilkan dengan koma desimal. Zona waktu `Asia/Pontianak`.
+- **Halaman publik dan mode pemantau tidak boleh membocorkan data internal:** berita terhapus, email pengguna, dan tautan area internal tidak pernah tampil. Ekspor CSV hanya untuk Superuser/Admin.
+- **Otorisasi diperiksa di server** (middleware peran + otorisasi controller), bukan sekadar menyembunyikan tombol.
 
 ---
 
 ## Fitur
+
+### Halaman Depan (Publik) — `GET /`
+Halaman menarik sebelum login, hanya berisi data non-sensitif:
+- Hero: nama **LENTERA**, subjudul "Lensa Tren dan Analisis Pemberitaan", identitas BPK RI Perwakilan Provinsi Kalimantan Barat, satu kalimat penjelas fungsi aplikasi.
+- **Dua aksi:** tombol **Masuk** → `/login` (Superuser & Admin) dan tombol **Masuk ke Pemantau** → `/pemantau`.
+- Cuplikan angka publik (total berita, jumlah media, jumlah isu) dan 5 berita terbaru, semuanya lewat `NewsStatsService`.
+- Ringkas dan profesional; tanpa gradient, tanpa `shadow-xl`, satu aksen biru.
+
+### Mode Pemantau (Publik, Tanpa Login) — `/pemantau`
+- Beranda pemantau: metrik ringkas, grafik 12 bulan, top 5 isu dan media, 10 berita terbaru.
+- Arsip berita read-only: tabel 20 baris per halaman, pencarian dan filter sama seperti Monitoring Berita, **tanpa** tombol tambah/ubah/hapus dan **tanpa** ekspor.
+- Analisis, Trend Berita, dan hasil Clustering terakhir dapat dilihat tanpa login.
+- Tidak menampilkan berita terhapus, email pengguna, atau tautan ke area internal.
 
 ### Dashboard
 Total berita, berita bulan ini, jumlah media, jumlah isu; grafik 12 bulan; top 5 isu dan media; 10 berita terbaru.
@@ -98,46 +126,63 @@ Jumlah berita per hari/minggu/bulan, filter kategori dan isu, perbandingan denga
 
 ## Panduan Desain Frontend
 
-**Dense/utilitarian modern**: padat data, bersih, profesional.
+**Dense/utilitarian modern**, mengikuti referensi visual **Prodex Admin Dashboard** (`docs/reference/prodex-1.jpg`, `docs/reference/prodex-2.jpg`). Bukti implementasi: `docs/screenshots/`.
 
-- **Sidebar** `w-64` fixed, `bg-white border-r border-gray-100`; logo `h-16 p-5`; profil di bawah dengan `border-t`.
-- **Nav item:** `flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-medium text-gray-600`; aktif `bg-blue-50 text-blue-700`. Ikon `w-4 h-4` stroke.
-- **Konten:** `bg-gray-50 min-h-screen p-6`.
-- **Card:** `bg-white rounded-xl shadow-sm border border-gray-100 p-5`.
-- **Judul halaman:** `text-xl font-semibold text-gray-900`; angka metrik `text-3xl font-bold tracking-tight`.
-- **Tombol utama:** `bg-blue-600 hover:bg-blue-700 text-white`; bahaya `bg-red-600`.
-- **Tabel:** `w-full text-sm`; thead `text-xs font-semibold uppercase text-gray-500 bg-gray-50`; cell `px-4 py-3`.
-- **Chart tren:** line, `fill: true`, `tension: 0.4`, `pointRadius: 0`, tinggi `h-64`.
+**Token warna (Tailwind `@theme`, `resources/css/app.css`):** `canvas #EBEBEE` · `ink #151515` · `muted #5B5A59` · `muted-soft #788B88` · `brand #3D48E8` · `brand-soft #9AA2DF` · `accent #E06542` · `line #ECECF0`.
+
+- **Kanvas & shell (panel admin):** panel admin **full screen tanpa gap** — `.shell` = `flex min-h-screen w-full bg-white` (tanpa padding luar, tanpa `rounded`, tanpa batas `max-width`); body tanpa padding; sidebar `lg:sticky lg:top-0 lg:h-screen` dengan `border-r border-line`; topbar `sticky top-0 z-10 bg-white` + `border-b border-line`. Kelas `bg-canvas` (#EBEBEE) hanya dipakai halaman **di luar** panel admin (login, halaman depan publik, mode pemantau).
+- **Sidebar:** `w-64`, `border-r border-line`, `px-4 py-5`; mark logo kotak 4 titik `h-9 w-9 rounded-[10px] bg-brand`; **pill gelap** identitas instansi (`rounded-xl bg-ink text-white`); label seksi `text-[11px] font-semibold uppercase tracking-widest text-muted-soft` (MENU / PENGATURAN); kartu profil di bawah `rounded-xl border border-line`.
+- **Nav item:** `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px]`; **aktif** `bg-black/[0.05] font-semibold text-ink` (tanpa aksen warna); tidak aktif `text-muted hover:bg-black/[0.03]`. Ikon `h-4 w-4` stroke. Di bawah `lg` sidebar diganti baris nav horizontal.
+- **Topbar:** `border-b border-line px-5 py-5 sm:px-7`; judul `text-xl font-bold tracking-tight text-ink` + subjudul `text-[13px] text-muted-soft`; kanan: field pencarian arsip (`rounded-xl border-black/10`) dan chip pengguna (avatar inisial `rounded-full bg-brand/10 text-brand` + nama + badge peran).
+- **Card:** `rounded-2xl border border-line bg-white p-5`; judul `text-[14.5px] font-semibold text-ink`.
+- **KPI (`x-stat-card`):** ikon lingkaran pastel 44px (`bg-brand/10`, `bg-brand-soft/25`, mint `#DDF3E6`, peach `#FDE6DD`), label `text-[13px] text-muted`, angka `text-2xl font-bold tracking-tight`.
+- **Tombol:** primer `bg-brand rounded-xl text-sm font-semibold text-white`; sekunder putih `border border-black/10`; gelap `bg-ink`; bahaya `bg-accent`.
+- **Input:** `rounded-xl border border-black/10 px-3.5 py-2.5 text-sm`, fokus `border-brand ring-2 ring-brand/15` (kelas bantu `.field` / `.label`).
+- **Tabel:** `w-full text-[13.5px]`; header `.table-head` (uppercase 11px `text-muted-soft`) dengan `border-b border-line`; sel `px-4 py-3.5`; pemisah baris `divide-y divide-line`; **tanpa border vertikal**; kategori/isu memakai `x-badge` (pill kecil `rounded-lg` 11px).
+- **Chart tren:** line, `fill: true`, `tension: 0.4`, `pointRadius: 0`, tinggi `h-64`; batang/segmen memakai `brand` dengan opasitas.
+- **Empty state:** ikon lingkaran `bg-black/[0.04]`, judul `text-[14px] font-semibold`, deskripsi `text-[12.5px] text-muted-soft`.
+- **Login:** kartu `rounded-2xl border-line` di tengah kanvas + mark logo LENTERA dan tombol selebar kartu.
+- **Halaman depan publik:** hero `rounded-2xl border-line bg-white p-10`; judul `text-3xl font-bold tracking-tight text-ink`; maksimal **dua** tombol aksi (Masuk `bg-brand`, Pemantau `border border-black/10`).
+- **Layout pemantau:** header publik `h-16 px-6 bg-white border-b border-line` (bukan sidebar), tautan "Masuk" di kanan menuju `/login`, konten `bg-canvas` dengan card yang sama.
 - Setiap tabel dan grafik punya empty state. Setiap grafik punya label atau legenda.
 
-**DILARANG:** gradient halaman, `shadow-xl`/`shadow-2xl`, `rounded-full` pada card atau tombol besar, ikon navigasi filled, aksen berbeda tiap halaman.
+**DILARANG:** gradient halaman, `shadow-xl`/`shadow-2xl`, `rounded-full` pada card atau tombol besar (khusus ikon/chip/pill kecil boleh), ikon navigasi filled, aksen berbeda tiap halaman.
 
 ---
 
 ## Rute Utama
 
 ```
-GET  /login · POST /login · POST /logout
+GET  /                                halaman depan publik
+GET  /pemantau                        beranda pemantau (tanpa login)
+GET  /pemantau/news                   arsip berita read-only
+GET  /pemantau/analysis
+GET  /pemantau/trends
+GET  /pemantau/clustering
+GET  /login · POST /login · POST /logout    satu halaman login untuk Superuser & Admin
 GET  /dashboard
 GET|POST|PUT|DELETE /news ...     resource arsip berita
 POST /news/{id}/restore
+DELETE /news/{id}/force           hapus permanen (khusus Superuser)
 GET  /news/export                 daftarkan SEBELUM /news/{news}
 GET  /analysis
 GET  /trends
 GET  /clustering · POST /clustering
+GET|POST|PUT /users ...           kelola akun, khusus Superuser
 ```
 
-Semua rute selain login wajib `auth`.
+Rute internal wajib `auth`; rute `/` dan `/pemantau/*` **tanpa** `auth`. Aksi tulis memakai middleware peran (`role:superuser,admin`), area Pengguna dan hapus permanen memakai `role:superuser`.
 
 ---
 
 ## Tahap Pengerjaan
 
-1. Setup, migrasi, model, seeder, login, layout dan sidebar.
+1. Setup, migrasi, model, seeder (akun superuser + admin), login tunggal + rate limit, middleware peran, layout dan sidebar.
 2. Monitoring Berita: CRUD, filter, ekspor, feature test.
 3. Dashboard dan Analisis.
 4. Trend Berita.
 5. Clustering.
-6. Data contoh (khusus lokal), cek keamanan, README.
+6. Halaman depan publik dan mode pemantau (read-only tanpa login).
+7. Data contoh (khusus lokal), cek keamanan, README.
 
-**Selesai** jika: halaman internal tertutup tanpa login, URL ganda ditolak dengan pesan jelas, angka antarhalaman cocok dengan arsip, berita terhapus tidak terhitung, berita setopik pada data uji masuk satu cluster, dan semua test lulus.
+**Selesai** jika: halaman internal tertutup tanpa login, halaman depan dan mode pemantau terbuka tanpa login tetapi tanpa aksi tulis/ekspor dan tanpa berita terhapus, Admin tidak bisa membuka area Superuser, URL ganda ditolak dengan pesan jelas, angka antarhalaman cocok dengan arsip, berita terhapus tidak terhitung, berita setopik pada data uji masuk satu cluster, dan semua test lulus.

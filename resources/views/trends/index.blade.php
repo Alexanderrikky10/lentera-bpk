@@ -1,9 +1,4 @@
-<x-layouts.app title="Trend Berita">
-    <div class="mb-6">
-        <h1 class="text-xl font-semibold text-gray-900">Trend Berita</h1>
-        <p class="mt-1 text-sm text-gray-500">Jumlah berita per hari, minggu, atau bulan.</p>
-    </div>
-
+<x-layouts.app title="Trend Berita" subtitle="Jumlah berita per hari, minggu, atau bulan">
     <x-card>
         <x-empty-state
             title="Belum ada data tren"

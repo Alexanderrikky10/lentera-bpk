@@ -1,16 +1,26 @@
 <x-layouts.guest title="Masuk">
-    <div class="w-full max-w-sm">
-        <div class="mb-8 text-center">
-            <p class="text-base font-semibold tracking-tight text-gray-900">LENTERA</p>
-            <p class="mt-1 text-sm text-gray-500">Lensa Tren dan Analisis Pemberitaan</p>
+    <div class="w-full max-w-[400px]">
+        <div class="mb-6 flex items-center justify-center gap-2.5">
+            <span class="grid h-10 w-10 shrink-0 grid-cols-2 gap-[3px] rounded-xl bg-brand p-2">
+                <span class="rounded-[2px] bg-white"></span>
+                <span class="rounded-[2px] bg-white/70"></span>
+                <span class="rounded-[2px] bg-white/70"></span>
+                <span class="rounded-[2px] bg-white"></span>
+            </span>
+            <span class="text-base font-bold tracking-tight text-ink">LENTERA</span>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
-            <form method="POST" action="{{ route('login.store') }}" class="space-y-4">
+        <div class="rounded-2xl border border-line bg-white p-6 sm:p-7">
+            <h1 class="text-lg font-bold tracking-tight text-ink">Masuk</h1>
+            <p class="mt-1 text-[12.5px] leading-relaxed text-muted-soft">
+                Khusus Superuser dan Admin BPK RI Perwakilan Provinsi Kalimantan Barat.
+            </p>
+
+            <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-4">
                 @csrf
 
                 <div>
-                    <label for="email" class="block text-xs font-medium text-gray-700">Email</label>
+                    <label for="email" class="label">Email</label>
                     <input
                         id="email"
                         name="email"
@@ -19,37 +29,41 @@
                         required
                         autofocus
                         autocomplete="username"
-                        class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        placeholder="nama@bpk.go.id"
+                        class="field"
                     >
                     @error('email')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="password" class="block text-xs font-medium text-gray-700">Kata sandi</label>
+                    <label for="password" class="label">Kata sandi</label>
                     <input
                         id="password"
                         name="password"
                         type="password"
                         required
                         autocomplete="current-password"
-                        class="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                        placeholder="••••••••"
+                        class="field"
                     >
                     @error('password')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <label class="flex items-center gap-2 text-xs text-gray-600">
-                    <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                <label class="flex items-center gap-2 text-[12.5px] text-muted">
+                    <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-black/20 text-brand focus:ring-brand/30">
                     Ingat saya
                 </label>
 
-                <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                <button type="submit" class="btn-primary w-full">
                     Masuk
                 </button>
             </form>
         </div>
+
+        <p class="mt-5 text-center text-[11.5px] text-muted-soft">Lensa Tren dan Analisis Pemberitaan</p>
     </div>
 </x-layouts.guest>

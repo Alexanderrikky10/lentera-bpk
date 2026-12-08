@@ -6,4 +6,57 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Palet mengikuti referensi desain Prodex Admin Dashboard */
+    --color-canvas: #ebebee;
+    --color-ink: #151515;
+    --color-muted: #5b5a59;
+    --color-muted-soft: #788b88;
+    --color-brand: #3d48e8;
+    --color-brand-soft: #9aa2df;
+    --color-accent: #e06542;
+    --color-line: #ececf0;
 }
+
+[x-cloak] {
+    display: none !important;
+}
+
+@layer components {
+    .shell {
+        @apply flex min-h-screen w-full bg-white;
+    }
+
+    .field {
+        @apply mt-1 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15;
+    }
+
+    .label {
+        @apply block text-[13px] font-medium text-muted;
+    }
+
+    .btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand/90;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-4 py-2.5 text-sm font-medium text-ink hover:bg-black/[0.03];
+    }
+
+    .btn-dark {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink/90;
+    }
+
+    .btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent/90;
+    }
+
+    .table-head {
+        @apply text-left text-[11px] font-semibold uppercase tracking-wide text-muted-soft;
+    }
+
+    .table-cell {
+        @apply px-4 py-3.5 align-middle;
+    }
+}
+
