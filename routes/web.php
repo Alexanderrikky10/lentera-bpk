@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NewsController;
+use App\Http\Controllers\TrendController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -42,7 +43,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:superuser,admin');
 
     Route::get('/analysis', AnalysisController::class)->name('analysis.index');
-    Route::view('/trends', 'trends.index')->name('trends.index');
+    Route::get('/trends', TrendController::class)->name('trends.index');
     Route::view('/clustering', 'clustering.index')->name('clustering.index');
 
     Route::view('/users', 'users.index')

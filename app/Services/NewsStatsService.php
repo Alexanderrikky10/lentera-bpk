@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\News;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -154,5 +156,174 @@ class NewsStatsService
             ->orderBy($table.'.name')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Rangkaian tren berita: bucket periode terpilih + periode sebelumnya yang sama panjang.
+     *
+     * @param  array<string, mixed>  $filters  tanpa date_from/date_to (periode diatur parameter)
+     * @return array{labels: array<int, string>, current: array<int, int>, previous: array<int, int>, from: string, to: string, previous_from: string, previous_to: string, current_total: int, previous_total: int}
+     */
+    public function trend(array $filters, string $granularity, string $from, string $to): array
+    {
+        $start = CarbonImmutable::parse($from)->startOfDay();
+        $end = CarbonImmutable::parse($to)->startOfDay();
+        $days = (int) $start->diffInDays($end) + 1;
+
+        $previousEnd = $start->subDay();
+        $previousStart = $previousEnd->subDays($days - 1);
+
+        $current = $this->bucketize($this->dailyCounts($filters, $start, $end), $granularity, $start, $end);
+        $previous = $this->bucketize($this->dailyCounts($filters, $previousStart, $previousEnd), $granularity, $previousStart, $previousEnd);
+
+        $previousTotals = $previous['totals'];
+        $difference = count($current['totals']) - count($previousTotals);
+
+        if ($difference > 0) {
+            $previousTotals = array_merge(array_fill(0, $difference, 0), $previousTotals);
+        } elseif ($difference < 0) {
+            $previousTotals = array_slice($previousTotals, $difference);
+        }
+
+        return [
+            'labels' => $current['labels'],
+            'current' => $current['totals'],
+            'previous' => $previousTotals,
+            'from' => $start->toDateString(),
+            'to' => $end->toDateString(),
+            'previous_from' => $previousStart->toDateString(),
+            'previous_to' => $previousEnd->toDateString(),
+            'current_total' => array_sum($current['totals']),
+            'previous_total' => array_sum($previousTotals),
+        ];
+    }
+
+    /**
+     * Lima isu dengan kenaikan terbesar dibanding periode sebelumnya.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, object>
+     */
+    public function issueGrowth(array $filters, string $from, string $to, int $limit = 5): Collection
+    {
+        $start = CarbonImmutable::parse($from)->startOfDay();
+        $end = CarbonImmutable::parse($to)->startOfDay();
+        $days = (int) $start->diffInDays($end) + 1;
+
+        $previousEnd = $start->subDay();
+        $previousStart = $previousEnd->subDays($days - 1);
+
+        $current = $this->issueCounts(array_merge($filters, [
+            'date_from' => $start->toDateString(),
+            'date_to' => $end->toDateString(),
+        ]));
+
+        $previous = $this->issueCounts(array_merge($filters, [
+            'date_from' => $previousStart->toDateString(),
+            'date_to' => $previousEnd->toDateString(),
+        ]));
+
+        return $current
+            ->map(function (object $row) use ($previous): object {
+                $before = (int) ($previous[$row->group_id]->total ?? 0);
+
+                $row->previous = $before;
+                $row->delta = (int) $row->total - $before;
+                $row->percentage = $before > 0
+                    ? round(((int) $row->total - $before) / $before * 100, 1)
+                    : null;
+
+                return $row;
+            })
+            ->sortByDesc('delta')
+            ->take($limit)
+            ->values();
+    }
+
+    /**
+     * Jumlah berita per isu (kolom hasil: group_id, name, total) — dikunci per id isu.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, object>
+     */
+    public function issueCounts(array $filters = []): Collection
+    {
+        return $this->baseQuery($filters)
+            ->join('issues', 'issues.id', '=', 'news.issue_id')
+            ->selectRaw('issues.id as group_id, issues.name as name, count(*) as total')
+            ->groupBy('issues.id', 'issues.name')
+            ->get()
+            ->keyBy('group_id');
+    }
+
+    /**
+     * Jumlah berita per tanggal (portabel MySQL & SQLite).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, int>
+     */
+    protected function dailyCounts(array $filters, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->baseQuery($filters)
+            ->whereDate('news.published_at', '>=', $from->toDateString())
+            ->whereDate('news.published_at', '<=', $to->toDateString())
+            ->selectRaw('news.published_at as bucket_day, count(*) as total')
+            ->groupBy('news.published_at')
+            ->get()
+            ->mapWithKeys(fn (News $row) => [
+                substr((string) $row->getAttribute('bucket_day'), 0, 10) => (int) $row->getAttribute('total'),
+            ])
+            ->all();
+    }
+
+    /**
+     * Kelompokkan hitungan harian menjadi bucket hari/minggu/bulan; periode kosong = 0.
+     *
+     * @param  array<string, int>  $daily
+     * @return array{labels: array<int, string>, totals: array<int, int>}
+     */
+    protected function bucketize(array $daily, string $granularity, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $labels = [];
+        $totals = [];
+
+        if ($granularity === 'day') {
+            for ($cursor = $from->startOfDay(); $cursor <= $to; $cursor = $cursor->addDay()) {
+                $labels[] = $cursor->translatedFormat('d M');
+                $totals[] = $daily[$cursor->toDateString()] ?? 0;
+            }
+
+            return ['labels' => $labels, 'totals' => $totals];
+        }
+
+        if ($granularity === 'week') {
+            for ($cursor = $from->startOfWeek(CarbonInterface::MONDAY); $cursor <= $to; $cursor = $cursor->addWeek()) {
+                $labels[] = 'Mgg '.$cursor->translatedFormat('d M');
+                $totals[] = $this->sumDays($daily, $cursor->startOfDay(), $cursor->endOfWeek(CarbonInterface::SUNDAY));
+            }
+
+            return ['labels' => $labels, 'totals' => $totals];
+        }
+
+        for ($cursor = $from->startOfMonth(); $cursor <= $to; $cursor = $cursor->addMonth()) {
+            $labels[] = $cursor->translatedFormat('M Y');
+            $totals[] = $this->sumDays($daily, $cursor->startOfDay(), $cursor->endOfMonth());
+        }
+
+        return ['labels' => $labels, 'totals' => $totals];
+    }
+
+    /**
+     * @param  array<string, int>  $daily
+     */
+    protected function sumDays(array $daily, CarbonImmutable $from, CarbonImmutable $to): int
+    {
+        $sum = 0;
+
+        for ($day = $from; $day <= $to; $day = $day->addDay()) {
+            $sum += $daily[$day->toDateString()] ?? 0;
+        }
+
+        return $sum;
     }
 }

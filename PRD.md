@@ -130,7 +130,13 @@ Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kateg
 - Ringkasan periode ("Periode … · N berita") ditampilkan di atas; semua angka berasal dari `NewsStatsService`; berita terhapus tidak dihitung; periode kosong menampilkan empty state.
 
 ### Trend Berita
-Jumlah berita per hari/minggu/bulan, filter kategori dan isu, perbandingan dengan periode sebelumnya yang sama panjang, 5 isu dengan kenaikan terbesar. Periode kosong tampil 0.
+- **Granularitas** Harian / Mingguan / Bulanan (default **Bulanan**) lewat segmented control di query string `granularity`; filter **kategori** dan **isu**; periode `date_from`/`date_to` dengan default **1 Januari tahun berjalan – hari ini** dan tombol Reset.
+- **Pembanding periode sebelumnya yang sama panjang** dihitung otomatis (ditampilkan di bawah filter: “Periode … · pembanding …”).
+- 4 metrik: berita periode ini, berita periode sebelumnya, **perubahan** (persentase berkoma bertanda; `null` → badge **“baru”**), dan **puncak** (bucket dengan berita terbanyak).
+- **Grafik line dua seri**: biru `#004AAD` (periode ini) dan kuning `#FDB715` putus-putus (periode sebelumnya), `fill: true`, `tension: 0.4`, `pointRadius: 0`, tinggi `h-64`, dengan legenda berisi jumlah.
+- **Tabel rincian** per bucket: Periode · Jumlah · Sebelumnya · Perubahan (badge “baru” bila pembanding 0) + baris **Total**.
+- **5 isu dengan kenaikan terbesar**: jumlah periode ini, sebelumnya, kenaikan (persentase berkoma atau “baru”) diurutkan menurun.
+- **Periode kosong tampil 0** (grafik & tabel bernilai 0 dengan catatan), empty state pada kartu isu; semua angka dari `NewsStatsService`.
 
 ### Clustering
 - Teks: judul + ringkasan + isu. Huruf kecil, buang tanda baca dan stopword Indonesia.

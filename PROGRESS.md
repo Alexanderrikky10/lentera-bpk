@@ -4,9 +4,9 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Agustus 2026 (Analisis: peringkat isu/kategori/media)
-**Test terakhir:** `91 passed (313 assertions)` — `vendor\bin\pest`
-**Verifikasi visual terakhir:** 4/4 passed — halaman Analisis default tahun berjalan, persentase berkoma (100,0% / 33,3%), klik baris membuka arsip terfilter dengan periode ikut terbawa, empty state periode kosong
+**Terakhir diperbarui:** 12 Agustus 2026 (Trend Berita)
+**Test terakhir:** `101 passed (358 assertions)` — `vendor\bin\pest`
+**Verifikasi visual terakhir:** 5/5 passed — granularitas Harian/Mingguan/Bulanan berfungsi, grafik 2 seri (biru `#004AAD` + kuning `#FDB715` putus-putus) ter-render, tabel rincian dengan badge “baru”, top 5 isu kenaikan, periode kosong tampil 0
 **Tahap aktif berikutnya:** Tahap 3 — Dashboard dan Analisis
 
 ---
@@ -21,7 +21,7 @@
 | 2.5 | **Kategori Berita (CRUD)** + palet **biru `#004AAD`** & **kuning `#FDB715`** | ✅ **Selesai** | 74 test (252 asersi) + 6/6 verifikasi visual |
 | 3a | **Dashboard**: filter (tanggal/media/kategori/isu), metrik, grafik tren 12 bulan + **grafik kategori**, top 5 isu & media, 10 berita terbaru (`NewsStatsService`) | ✅ **Selesai** | 83 test (289 asersi) + 5/5 verifikasi visual |
 | 3b | **Analisis**: peringkat isu/kategori/media + persentase + klik ke arsip terfilter (periode ikut terbawa) | ✅ **Selesai** | 91 test (313 asersi) + 4/4 verifikasi visual |
-| 4 | Trend Berita | ⏳ Belum | — |
+| 4 | **Trend Berita**: granularitas hari/minggu/bulan, pembanding periode sebelumnya, 5 isu kenaikan, periode kosong = 0 | ✅ **Selesai** | 101 test (358 asersi) + 5/5 verifikasi visual |
 | 5 | Clustering (`ClusteringService`) | ⏳ Belum | — |
 | 6 | Halaman depan publik + mode pemantau (tanpa login) | ⏳ Belum | — |
 | 7 | Data contoh, cek keamanan, README | ⏳ Belum | — |
@@ -288,12 +288,31 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
-## Tahap Berikutnya (belum dikerjakan)
+## Tahap 4 — Trend Berita ✅
 
-### Tahap 4 — Trend Berita ⏳
-- [ ] Jumlah berita per **hari/minggu/bulan** (query portabel MySQL + SQLite), filter kategori & isu
-- [ ] Perbandingan dengan periode sebelumnya yang sama panjang; persentase `null` → **"baru"**
-- [ ] 5 isu dengan kenaikan terbesar; periode kosong tampil **0**
+- [x] `TrendController` (invokable) + `TrendFilterRequest` + `resources/views/trends/index.blade.php`
+- [x] **Granularitas** Harian/Mingguan/Bulanan (default bulan), segmented control di query string `granularity`
+- [x] Filter **kategori** & **isu**, periode `date_from`/`date_to` (default 1 Jan tahun berjalan – hari ini), tombol Terapkan/Reset
+- [x] **Pembanding periode sebelumnya sama panjang** otomatis + ditampilkan di bawah filter
+- [x] 4 KPI: periode ini · periode sebelumnya · perubahan (persentase berkoma bertanda / **“baru”** bila pembanding 0) · puncak
+- [x] Grafik **line 2 seri**: biru `#004AAD` (sekarang) + kuning `#FDB715` putus-putus (sebelumnya), legenda berisi jumlah
+- [x] **Tabel rincian** per bucket + baris Total; badge “baru” saat pembanding 0
+- [x] **5 isu kenaikan terbesar** (jumlah, sebelumnya, kenaikan persentase/“baru”)
+- [x] **Periode kosong tampil 0**, empty state kartu isu; semua angka dari `NewsStatsService`
+
+**Catatan teknis penting**
+- Bucket harian dibuat **portabel**: hitung per tanggal via `whereDate` + `groupBy(news.published_at)`, lalu kelompokkan ke minggu/bulan di PHP (`CarbonImmutable`, minggu mulai Senin).
+- Ditemukan bug lintas-DB saat pengembangan: SQLite menyimpan `published_at` sebagai `"YYYY-MM-DD 00:00:00"` sehingga kunci bucket harus dinormalisasi `substr(...,0,10)` dan batas rentang memakai `whereDate` (bukan `whereBetween`). Sudah diperbaiki & ditutup test.
+- `Carbon\CarbonImmutable` (bukan `Illuminate\Support\CarbonImmutable` yang tidak ada di Laravel 13).
+
+**Bukti**
+- `vendor\bin\pest` → **101 passed (358 assertions)**; Pint PASS; `npm run build` sukses
+- Verifikasi browser (5/5 passed): default **Bulanan** aktif `rgb(0,74,173)`, periode `01 Jan 2026 – 09 Des 2026`, pembanding `23 Jan 2025 – 31 Des 2025`; KPI `3 / 0 / baru / 3 (Agt 2026)`; `Chart.getChart('#trend-chart')` → line, 12 label, dataset **“Periode ini” #004AAD** `[0,0,0,0,0,0,0,3,0,0,0,0]` + **“Periode sebelumnya” #FDB715 dash[6,4]** semua 0, kanvas ter-paint (23.378 px biru, 224 px kuning); Harian → 343 label/baris, Mingguan → 50 label (`Mgg 29 Des`, `Mgg 05 Jan`, …); tabel rincian 12 baris + badge “baru” + baris TOTAL; kartu isu 3 baris dengan badge “baru”; filter kategori lain (Kelembagaan) → 0; periode 2030 → KPI 0 + catatan “nilai 0” + “Belum ada isu pada periode ini”
+- Screenshot: `docs/screenshots/14-trend-berita.png`, `15-trend-grafik.png`, `16-trend-mingguan.png`, `17-trend-tabel-isu.png`, `18-trend-kosong.png`
+
+---
+
+## Tahap Berikutnya (belum dikerjakan)
 
 ### Tahap 5 — Clustering ⏳
 - [ ] `app/Services/ClusteringService.php` + daftar **stopword Indonesia**
@@ -325,7 +344,7 @@ php artisan serve                    # jalankan aplikasi
 | 4 | Normalisasi URL | `trim` + lowercase skema/host + buang trailing slash; path & query tetap |
 | 5 | Alur restore | Validasi gagal + kartu "Pulihkan berita terhapus" di halaman Tambah |
 | 6 | Kolom CSV | Judul, Media, Kategori, Isu, Tanggal Publikasi, URL, Ringkasan; delimiter koma; sel berbahaya diberi `'` |
-| 7 | Trend | Default granularitas **bulan**, rentang `date_from`/`date_to`, tombol harian/mingguan/bulanan (Tahap 4) |
+| 7 | Trend | Default granularitas **bulan**, rentang `date_from`/`date_to` (default 1 Jan tahun berjalan – hari ini), segmented control harian/mingguan/bulanan, pembanding otomatis |
 | 8 | Analisis | Default periode **1 Jan tahun berjalan – hari ini**, peringkat **10 teratas** per isu/kategori/media, klik baris → `/news` terfilter **+ periode** ikut terbawa |
 | 9 | Pembeda Superuser vs Admin | Kelola akun + hapus permanen berita (masih **asumsi**, menunggu konfirmasi) |
 | 10 | Saran otomatis media/isu | `<datalist>` bawaan browser, tanpa JS/package baru |
@@ -337,10 +356,11 @@ php artisan serve                    # jalankan aplikasi
 | 16 | Filter dashboard | Parameter `date_from`, `date_to`, `media_id`, `category_id`, `issue_id` (memakai ulang `NewsFilterRequest`), disimpan di query string |
 | 17 | Grafik dashboard | Tren 12 bulan = line biru; kategori = doughnut biru/kuning dengan legenda jumlah + persentase berkoma |
 | 18 | Query bulanan portabel | `substr(news.published_at, 1, 7)` + `groupByRaw` (jalan di MySQL & SQLite) |
+| 19 | Bucket trend | Hitung per tanggal (`whereDate` + group by tanggal), lalu kelompokkan ke minggu (mulai Senin)/bulan di PHP; kunci tanggal dinormalisasi `substr(...,0,10)` karena SQLite menyimpan datetime |
 
 ---
 
-## Inventaris Test (91 test / 313 asersi)
+## Inventaris Test (101 test / 358 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -354,6 +374,7 @@ php artisan serve                    # jalankan aplikasi
 | `tests/Feature/Category/CategoryCrudTest.php` | 11 | Daftar + jumlah pemakai, tambah (spasi dirapikan), nama duplikat, validasi, ubah, hapus, **hapus ditolak bila terpakai**, akses dua peran, menu sidebar, guard guest |
 | `tests/Feature/Dashboard/DashboardStatsTest.php` | 9 | Metrik hanya berita aktif, filter tanggal/media/kategori/isu, seri 12 bulan, distribusi kategori + persentase, top isu/media, 10 terbaru, kanvas grafik, empty state, guard guest |
 | `tests/Feature/Analysis/AnalysisTest.php` | 8 | Default periode tahun berjalan, peringkat + persentase, tautan arsip terfilter, periode eksplisit, periode kosong, periode terbalik ditolak, berita terhapus diabaikan, guard guest |
+| `tests/Feature/Trend/TrendTest.php` | 10 | Default bulan + tahun berjalan, pembanding sama panjang, perubahan `null` → “baru”, granularitas hari/minggu, filter kategori & isu, top 5 kenaikan isu, periode kosong = 0, soft delete diabaikan, granularitas invalid ditolak, guard guest |
 
 ---
 
@@ -373,6 +394,7 @@ php artisan serve                    # jalankan aplikasi
 | 12 Agu 2026 | **Tahap 2.5:** CRUD Kategori Berita (menu Pengaturan, penjagaan hapus) + palet baru biru `#004AAD` / kuning `#FDB715` | **74 test lulus**, 6/6 verifikasi visual |
 | 12 Agu 2026 | **Tahap 3a:** `NewsStatsService` + dashboard (filter, 4 KPI, grafik tren 12 bulan, **grafik kategori**, top 5 isu/media, 10 terbaru) | **83 test lulus**, 5/5 verifikasi visual |
 | 12 Agu 2026 | **Tahap 3b:** halaman Analisis (peringkat isu/kategori/media 10 teratas, persentase berkoma, klik → arsip terfilter + periode, catatan berita tanpa isu) | **91 test lulus**, 4/4 verifikasi visual |
+| 12 Agu 2026 | **Tahap 4:** Trend Berita (granularitas hari/minggu/bulan, pembanding periode sebelumnya, grafik 2 seri biru/kuning, tabel rincian + badge “baru”, top 5 isu kenaikan) | **101 test lulus**, 5/5 verifikasi visual |
 
 ---
 
