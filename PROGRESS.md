@@ -4,9 +4,9 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Agustus 2026 (kategori berita + palet biru/kuning)
-**Test terakhir:** `74 passed (252 assertions)` — `vendor\bin\pest`
-**Verifikasi visual terakhir:** 6/6 passed — biru `#004AAD` (rgb 0,74,173) & kuning `#FDB715` (rgb 253,183,21) terpasang, halaman Kategori berfungsi (tambah/hapus dengan penjagaan), sisa warna indigo lama 0
+**Terakhir diperbarui:** 12 Agustus 2026 (Dashboard: filter + grafik kategori)
+**Test terakhir:** `83 passed (289 assertions)` — `vendor\bin\pest`
+**Verifikasi visual terakhir:** 5/5 passed — filter dashboard mengubah semua angka, grafik tren (line) & **grafik kategori (doughnut)** benar-benar ter-render, empty state saat filter kosong
 **Tahap aktif berikutnya:** Tahap 3 — Dashboard dan Analisis
 
 ---
@@ -19,7 +19,8 @@
 | 1 | Setup, migrasi, model, seeder (superuser + admin), login tunggal + rate limit, middleware peran, layout & sidebar | ✅ **Selesai** | 27 test (saat itu) + smoke test peran (Superuser 200 / Admin 403) |
 | 2 | Monitoring Berita: CRUD, filter, ekspor, feature test | ✅ **Selesai** | 63 test (216 asersi) + smoke test 6 langkah |
 | 2.5 | **Kategori Berita (CRUD)** + palet **biru `#004AAD`** & **kuning `#FDB715`** | ✅ **Selesai** | 74 test (252 asersi) + 6/6 verifikasi visual |
-| 3 | Dashboard dan Analisis (`NewsStatsService`) | ⏳ Belum | — |
+| 3a | **Dashboard**: filter (tanggal/media/kategori/isu), metrik, grafik tren 12 bulan + **grafik kategori**, top 5 isu & media, 10 berita terbaru (`NewsStatsService`) | ✅ **Selesai** | 83 test (289 asersi) + 5/5 verifikasi visual |
+| 3b | Analisis: peringkat isu/kategori/media + klik ke arsip terfilter | ⏳ Belum | — |
 | 4 | Trend Berita | ⏳ Belum | — |
 | 5 | Clustering (`ClusteringService`) | ⏳ Belum | — |
 | 6 | Halaman depan publik + mode pemantau (tanpa login) | ⏳ Belum | — |
@@ -238,13 +239,45 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
+## Tahap 3a — Dashboard (Filter + Grafik Kategori) ✅
+
+**Permintaan pemilik proyek:** tambahkan filter di dashboard dan grafik kategori berita.
+
+- [x] `app/Services/NewsStatsService.php` — **sumber tunggal agregasi**: `summary()`, `monthlySeries()`, `topCategories()`, `topIssues()`, `topMedia()`, `latestNews()`, `percentage()`; `whereNull('news.deleted_at')` eksplisit karena memakai join manual
+- [x] Query bulanan **portabel** MySQL/SQLite: `substr(news.published_at, 1, 7)` + `groupByRaw`
+- [x] Filter dashboard di query string: `date_from`, `date_to`, `media_id`, `category_id`, `issue_id` (memakai ulang `NewsFilterRequest`), tombol Terapkan/Reset, badge kuning **"N filter aktif"**
+- [x] 4 KPI bernilai nyata (total, bulan ini, media unik, isu unik) dengan format ribuan titik
+- [x] **Grafik tren 12 bulan** (Chart.js line, `#004AAD`, area transparan, `tension 0.4`, `pointRadius 0`, `h-64`)
+- [x] **Grafik kategori berita** (Chart.js doughnut, palet biru/kuning + legenda jumlah & persentase berkoma)
+- [x] Top 5 isu (bar biru) & top 5 media (bar kuning) + jumlah & persentase
+- [x] 10 berita terbaru (tabel dengan badge kategori kuning)
+- [x] Empty state di setiap kotak saat filter tidak menghasilkan data
+- [x] Rute dashboard memakai `DashboardController` (invokable) menggantikan `Route::view`
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Service | `app/Services/NewsStatsService.php` |
+| Controller | `app/Http/Controllers/DashboardController.php` |
+| View | `resources/views/dashboard.blade.php` (filter, KPI, 2 grafik, top 5, tabel, script Chart.js) |
+| Rute | `routes/web.php` (`Route::get('/dashboard', DashboardController::class)`) |
+| Test | `tests/Feature/Dashboard/DashboardStatsTest.php` (9 test) |
+
+**Bukti**
+- `vendor\bin\pest` → **83 passed (289 assertions)**; Pint PASS
+- `npm run build` → sukses
+- Verifikasi browser (5/5 passed): filter card 5 field; KPI 3/0/3/3 sesuai data contoh; `Chart.getChart('#trend-chart')` → line, 12 label, data `[0,0,0,0,0,0,0,3,0,0,0,0]`; `#category-chart` → doughnut, `['Pemeriksaan Keuangan']` `[3]`, legenda **“3 · 100,0%”**; filter Media=Pontianak Post → **1 filter aktif**, total 3→1, grafik ikut turun; rentang 2030 → KPI 0 + semua empty state
+- Screenshot: `docs/screenshots/02-dashboard.png`, `08-dashboard-grafik.png`, `09-dashboard-filter.png`, `10-dashboard-daftar.png`, `11-dashboard-kosong.png`
+
+---
+
 ## Tahap Berikutnya (belum dikerjakan)
 
-### Tahap 3 — Dashboard dan Analisis ⏳
-- [ ] `app/Services/NewsStatsService.php` sebagai **sumber tunggal agregasi** (total berita, bulan ini, jumlah media, jumlah isu, grafik 12 bulan, top 5 isu & media, 10 terbaru)
-- [ ] Dashboard: 4 metrik + grafik 12 bulan (Chart.js line `fill:true`, `tension:0.4`, `pointRadius:0`, `h-64`) + top 5 isu/media + 10 berita terbaru, masing-masing dengan empty state
-- [ ] Analisis: peringkat **isu, kategori, media** pada periode terpilih (default tahun berjalan) + jumlah + persentase (koma desimal) + klik baris → arsip terfilter
-- [ ] Test: angka dashboard == arsip, berita terhapus tidak terhitung, persentase `null` → "baru"
+### Tahap 3b — Analisis ⏳
+- [ ] Peringkat **isu, kategori, media** pada periode terpilih (default tahun berjalan) + jumlah + persentase (koma desimal)
+- [ ] Klik baris → arsip terfilter (`/news?issue_id=…` / `category_id` / `media_id`)
+- [ ] Test: angka analisis == arsip, berita terhapus tidak terhitung, periode kosong tampil 0
 
 ### Tahap 4 — Trend Berita ⏳
 - [ ] Jumlah berita per **hari/minggu/bulan** (query portabel MySQL + SQLite), filter kategori & isu
@@ -290,10 +323,13 @@ php artisan serve                    # jalankan aplikasi
 | 13 | Data contoh lokal | `LocalSampleSeeder` (3 berita) untuk verifikasi tampilan; **tidak** dipanggil `DatabaseSeeder`, jalankan manual |
 | 14 | Kelola kategori | **Superuser & Admin**; hapus ditolak bila kategori masih dipakai berita (termasuk berita terhapus) |
 | 15 | Warna korporat | **Biru `#004AAD` = primary** (tombol, link, nav aktif, logo); **Kuning `#FDB715` = highlight/status** (penanda nav aktif, badge kategori, chip KPI, seri chart kedua); merah `#E06542` khusus hapus |
+| 16 | Filter dashboard | Parameter `date_from`, `date_to`, `media_id`, `category_id`, `issue_id` (memakai ulang `NewsFilterRequest`), disimpan di query string |
+| 17 | Grafik dashboard | Tren 12 bulan = line biru; kategori = doughnut biru/kuning dengan legenda jumlah + persentase berkoma |
+| 18 | Query bulanan portabel | `substr(news.published_at, 1, 7)` + `groupByRaw` (jalan di MySQL & SQLite) |
 
 ---
 
-## Inventaris Test (74 test / 252 asersi)
+## Inventaris Test (83 test / 289 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -305,6 +341,7 @@ php artisan serve                    # jalankan aplikasi
 | `tests/Feature/News/NewsIndexTest.php` | 6 | Urutan & 20/halaman, cari judul+ringkasan, filter, paginasi bawa filter, sembunyikan terhapus, empty state |
 | `tests/Feature/News/NewsExportTest.php` | 3 | Ekspor sesuai filter + header CSV, formula injection, tanpa berita terhapus |
 | `tests/Feature/Category/CategoryCrudTest.php` | 11 | Daftar + jumlah pemakai, tambah (spasi dirapikan), nama duplikat, validasi, ubah, hapus, **hapus ditolak bila terpakai**, akses dua peran, menu sidebar, guard guest |
+| `tests/Feature/Dashboard/DashboardStatsTest.php` | 9 | Metrik hanya berita aktif, filter tanggal/media/kategori/isu, seri 12 bulan, distribusi kategori + persentase, top isu/media, 10 terbaru, kanvas grafik, empty state, guard guest |
 
 ---
 
@@ -322,6 +359,7 @@ php artisan serve                    # jalankan aplikasi
 | 12 Agu 2026 | Panel admin dibuat **full screen tanpa gap** (shell `min-h-screen w-full`, sidebar `h-screen` sticky, topbar sticky) | 5/5 verifikasi visual lolos (shell 0,0 1440×900, radius 0) |
 | 12 Agu 2026 | **Sidebar dibuat lebih bold** (menu 600, aktif 700) + weight 700 Instrument Sans di `vite.config.js`; perbaiki test flaky "tanggal melebihi hari ini" (pakai `addDays(2)` karena dijalankan lewat tengah malam) | 63 test lulus |
 | 12 Agu 2026 | **Tahap 2.5:** CRUD Kategori Berita (menu Pengaturan, penjagaan hapus) + palet baru biru `#004AAD` / kuning `#FDB715` | **74 test lulus**, 6/6 verifikasi visual |
+| 12 Agu 2026 | **Tahap 3a:** `NewsStatsService` + dashboard (filter, 4 KPI, grafik tren 12 bulan, **grafik kategori**, top 5 isu/media, 10 terbaru) | **83 test lulus**, 5/5 verifikasi visual |
 
 ---
 

@@ -90,7 +90,12 @@ Halaman menarik sebelum login, hanya berisi data non-sensitif:
 - Tidak menampilkan berita terhapus, email pengguna, atau tautan ke area internal.
 
 ### Dashboard
-Total berita, berita bulan ini, jumlah media, jumlah isu; grafik 12 bulan; top 5 isu dan media; 10 berita terbaru.
+- **Filter di query string:** rentang tanggal (`date_from`, `date_to`), media, kategori, isu + tombol Terapkan/Reset; badge kuning "N filter aktif" saat filter dipakai. Semua angka & grafik mengikuti filter.
+- Metrik: total berita, berita bulan ini, jumlah media (unik), jumlah isu (unik).
+- **Grafik tren 12 bulan** (line, biru) dan **grafik kategori berita** (doughnut + legenda berisi jumlah & persentase berkoma) — keduanya `brand` + `gold`.
+- **Top 5 isu** dan **top 5 media** dengan bar proporsi, jumlah, dan persentase.
+- **10 berita terbaru** dalam tabel (tanggal, judul, media, kategori).
+- Semua perhitungan lewat `NewsStatsService` (sumber tunggal agregasi); berita terhapus tidak dihitung; setiap kotak punya empty state.
 
 ### Monitoring Berita
 - Tabel 20 baris per halaman, terbaru di atas; cari judul/ringkasan; filter tanggal, media, kategori, isu (di query string).
