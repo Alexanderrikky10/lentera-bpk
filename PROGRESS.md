@@ -4,9 +4,9 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Agustus 2026 (refresh desain Prodex)
-**Test terakhir:** `63 passed (216 assertions)` — `vendor\bin\pest`
-**Verifikasi visual terakhir:** 5/5 passed — panel admin **full screen tanpa gap** (shell `0,0 1440×900`, radius 0, body padding 0), sidebar `h-screen` sticky, topbar sticky saat scroll, mobile 390 tak overflow, login tetap berbingkai kanvas
+**Terakhir diperbarui:** 12 Agustus 2026 (kategori berita + palet biru/kuning)
+**Test terakhir:** `74 passed (252 assertions)` — `vendor\bin\pest`
+**Verifikasi visual terakhir:** 6/6 passed — biru `#004AAD` (rgb 0,74,173) & kuning `#FDB715` (rgb 253,183,21) terpasang, halaman Kategori berfungsi (tambah/hapus dengan penjagaan), sisa warna indigo lama 0
 **Tahap aktif berikutnya:** Tahap 3 — Dashboard dan Analisis
 
 ---
@@ -18,6 +18,7 @@
 | 0.5 | **Refresh desain** mengikuti referensi Prodex Admin Dashboard | ✅ **Selesai** | 7 pemeriksaan visual passed + 4 screenshot di `docs/screenshots/` |
 | 1 | Setup, migrasi, model, seeder (superuser + admin), login tunggal + rate limit, middleware peran, layout & sidebar | ✅ **Selesai** | 27 test (saat itu) + smoke test peran (Superuser 200 / Admin 403) |
 | 2 | Monitoring Berita: CRUD, filter, ekspor, feature test | ✅ **Selesai** | 63 test (216 asersi) + smoke test 6 langkah |
+| 2.5 | **Kategori Berita (CRUD)** + palet **biru `#004AAD`** & **kuning `#FDB715`** | ✅ **Selesai** | 74 test (252 asersi) + 6/6 verifikasi visual |
 | 3 | Dashboard dan Analisis (`NewsStatsService`) | ⏳ Belum | — |
 | 4 | Trend Berita | ⏳ Belum | — |
 | 5 | Clustering (`ClusteringService`) | ⏳ Belum | — |
@@ -200,6 +201,43 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
+## Tahap 2.5 — Kategori Berita & Palet Warna ✅
+
+**Permintaan pemilik proyek:** kelola kategori berita di panel admin + warna primary **biru `#004AAD`** dan **kuning `#FDB715`** (kuning untuk highlight/status).
+
+**Kategori Berita (CRUD, Superuser & Admin)**
+- [x] Menu **Kategori** di seksi PENGATURAN (desktop + nav mobile), aktif ditandai garis kuning
+- [x] Daftar 20 baris/halaman urut nama + pencarian `q` + kolom **Dipakai** (`withCount('news')`)
+- [x] Tambah, ubah, hapus (konfirmasi modal) dengan notifikasi sukses
+- [x] Validasi: nama wajib, unik (mengabaikan dirinya saat ubah), maks 100, spasi dirapikan
+- [x] **Penjagaan hapus**: kategori yang masih dipakai berita (termasuk berita terhapus) ditolak dengan pesan `Kategori "..." masih dipakai N berita sehingga tidak bisa dihapus.`
+- [x] Rute `Route::resource('/categories')->except(['show'])` dengan `role:superuser,admin`
+
+**Palet warna**
+- [x] `--color-brand: #004aad` (menggantikan indigo `#3D48E8`), `--color-gold: #fdb715` (menggantikan `brand-soft`), `accent #e06542` tetap untuk hapus
+- [x] Nav aktif: `bg-brand/[0.08] font-bold text-brand` + penanda kiri `w-[3px] bg-gold`
+- [x] Badge: kategori = `gold`, isu = `neutral`; chip ikon KPI dashboard = biru + **kuning** + mint + peach
+- [x] Seri chart kedua ditetapkan kuning (dipakai pada Tahap 4)
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Controller | `app/Http/Controllers/CategoryController.php` |
+| Service | `app/Services/CategoryService.php` (paginate, all, create, update, delete + penjagaan) |
+| Validasi | `app/Http/Requests/Category/CategoryRequest.php` |
+| View | `resources/views/categories/{index,create,edit}.blade.php`, `components/category-form.blade.php` |
+| Rute/UI | `routes/web.php`, `components/layouts/app.blade.php` (menu Kategori), `components/nav-link.blade.php`, `badge.blade.php`, `stat-card.blade.php`, `resources/css/app.css` |
+| Test | `tests/Feature/Category/CategoryCrudTest.php` (11 test) |
+
+**Bukti**
+- `vendor\bin\pest` → **74 passed (252 assertions)**
+- `npm run build` → `app-QoIwTZUk.css` 55.88 kB (13 kemunculan `#004aad`/`#fdb715`, **0** `#3D48E8`)
+- Verifikasi browser (6/6 passed): nav aktif `rgb(0,74,173)` + penanda `rgb(253,183,21)`; tombol primer `rgb(0,74,173)`; badge kategori `rgb(254,237,196)`; halaman `/categories` menampilkan 5 kategori seed + kolom Dipakai; tambah "Uji Verifikasi" sukses (6 baris); hapus kategori terpakai **ditolak**, hapus kategori tak terpakai sukses (kembali 5 baris, data uji dibersihkan)
+- Screenshot: `docs/screenshots/07-kategori.png`, `06-sidebar.png`, `02-dashboard.png`, `03-monitoring-berita.png`
+
+---
+
 ## Tahap Berikutnya (belum dikerjakan)
 
 ### Tahap 3 — Dashboard dan Analisis ⏳
@@ -250,10 +288,12 @@ php artisan serve                    # jalankan aplikasi
 | 11 | Referensi desain | **Prodex Admin Dashboard** (Dribbble); token `canvas #EBEBEE`, `ink #151515`, `brand #3D48E8`, `accent #E06542`, `line #ECECF0` |
 | 12 | Elemen referensi yang tidak dipakai | bell notifikasi, toggle dark mode, kartu promo "Upgrade", grup avatar +2, hint ⌘K, dropdown workspace (bukan fitur PRD) |
 | 13 | Data contoh lokal | `LocalSampleSeeder` (3 berita) untuk verifikasi tampilan; **tidak** dipanggil `DatabaseSeeder`, jalankan manual |
+| 14 | Kelola kategori | **Superuser & Admin**; hapus ditolak bila kategori masih dipakai berita (termasuk berita terhapus) |
+| 15 | Warna korporat | **Biru `#004AAD` = primary** (tombol, link, nav aktif, logo); **Kuning `#FDB715` = highlight/status** (penanda nav aktif, badge kategori, chip KPI, seri chart kedua); merah `#E06542` khusus hapus |
 
 ---
 
-## Inventaris Test (63 test / 216 asersi)
+## Inventaris Test (74 test / 252 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -264,6 +304,7 @@ php artisan serve                    # jalankan aplikasi
 | `tests/Feature/News/NewsCrudTest.php` | 27 | CRUD, media/isu dipakai ulang, 13 kasus validasi, URL ganda, tawaran restore, force delete, guard guest |
 | `tests/Feature/News/NewsIndexTest.php` | 6 | Urutan & 20/halaman, cari judul+ringkasan, filter, paginasi bawa filter, sembunyikan terhapus, empty state |
 | `tests/Feature/News/NewsExportTest.php` | 3 | Ekspor sesuai filter + header CSV, formula injection, tanpa berita terhapus |
+| `tests/Feature/Category/CategoryCrudTest.php` | 11 | Daftar + jumlah pemakai, tambah (spasi dirapikan), nama duplikat, validasi, ubah, hapus, **hapus ditolak bila terpakai**, akses dua peran, menu sidebar, guard guest |
 
 ---
 
@@ -280,6 +321,7 @@ php artisan serve                    # jalankan aplikasi
 | 12 Agu 2026 | **Refresh desain** mengikuti referensi Prodex: token warna, floating shell, sidebar 2 seksi + pill instansi, topbar baru, komponen `stat-card`/`badge`, refactor seluruh halaman & form | 63 test lulus, CSS 55.95 kB, **7/7 verifikasi visual** lolos, 4 screenshot |
 | 12 Agu 2026 | Panel admin dibuat **full screen tanpa gap** (shell `min-h-screen w-full`, sidebar `h-screen` sticky, topbar sticky) | 5/5 verifikasi visual lolos (shell 0,0 1440×900, radius 0) |
 | 12 Agu 2026 | **Sidebar dibuat lebih bold** (menu 600, aktif 700) + weight 700 Instrument Sans di `vite.config.js`; perbaiki test flaky "tanggal melebihi hari ini" (pakai `addDays(2)` karena dijalankan lewat tengah malam) | 63 test lulus |
+| 12 Agu 2026 | **Tahap 2.5:** CRUD Kategori Berita (menu Pengaturan, penjagaan hapus) + palet baru biru `#004AAD` / kuning `#FDB715` | **74 test lulus**, 6/6 verifikasi visual |
 
 ---
 
@@ -296,3 +338,5 @@ php artisan serve                    # jalankan aplikasi
 9. Komponen desain baru dipakai ulang di tahap berikutnya: `x-stat-card` (KPI), `x-badge` (status/kategori), kelas `.field` / `.btn-primary` / `.table-head`.
 10. **Font di mode dev:** CSS dari Vite dev server **tidak memuat `@font-face`** Instrument Sans (keterbatasan plugin fonts), sehingga browser memakai font sistem saat `npm run dev`; pada `npm run build` font Instrument Sans lengkap (400/500/600/700) dimuat dari `public/build/assets/fonts-*.css`. Bila ingin tipografi dev = produksi, perlu self-host font (belum dikerjakan, menunggu persetujuan).
 11. Test tanggal memakai `now()->addDays(2)` untuk kasus "melebihi hari ini" agar tidak flaky saat test dijalankan lewat tengah malam.
+12. Token `brand-soft` **dihapus**, diganti `gold` (`#FDB715`). Jangan memakai `brand-soft` lagi di view baru.
+13. Halaman Kategori menampilkan error `category` di atas tabel (bukan di dalam form) karena penolakan hapus terjadi di level daftar.

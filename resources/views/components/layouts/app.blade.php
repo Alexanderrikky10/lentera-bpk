@@ -82,18 +82,26 @@
                 {{-- __SISA__ --}}
             </nav>
 
-            @if ($user?->isSuperuser())
-                <p class="mt-5 px-1 text-[11px] font-semibold uppercase tracking-widest text-muted-soft">Pengaturan</p>
+            <p class="mt-5 px-1 text-[11px] font-semibold uppercase tracking-widest text-muted-soft">Pengaturan</p>
 
-                <nav class="mt-2 space-y-1">
+            <nav class="mt-2 space-y-1">
+                <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z" />
+                    </svg>
+                    Kategori
+                </x-nav-link>
+
+                @if ($user?->isSuperuser())
                     <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                         </svg>
                         Pengguna
                     </x-nav-link>
-                </nav>
-            @endif
+                @endif
+            </nav>
 
             <div class="mt-auto pt-5">
                 <div class="flex items-center gap-2.5 rounded-xl border border-line px-3 py-2.5">
@@ -175,6 +183,10 @@
                 </x-nav-link>
                 <x-nav-link :href="route('clustering.index')" :active="request()->routeIs('clustering.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
                     Clustering
+                </x-nav-link>
+
+                <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
+                    Kategori
                 </x-nav-link>
 
                 @if ($user?->isSuperuser())

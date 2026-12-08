@@ -112,7 +112,7 @@
                                 </td>
                                 <td class="table-cell text-muted">{{ $item->media?->name }}</td>
                                 <td class="table-cell">
-                                    <x-badge tone="soft">{{ $item->category?->name }}</x-badge>
+                                    <x-badge tone="gold">{{ $item->category?->name }}</x-badge>
                                 </td>
                                 <td class="table-cell">
                                     @if ($item->issue)

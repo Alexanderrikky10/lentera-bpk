@@ -31,7 +31,7 @@ Tiga peran: **Superuser**, **Admin**, dan **Pemantau**.
 | Peran | Login | Hak akses |
 | --- | --- | --- |
 | **Superuser** | Ya | Semua hak Admin, ditambah **kelola akun** (tambah, ubah, nonaktifkan akun superuser/admin) dan **hapus permanen** berita yang sudah di-soft delete. |
-| **Admin** | Ya | Dashboard, Monitoring Berita (tambah, detail, ubah, hapus = soft delete, pulihkan), ekspor CSV, Analisis, Trend Berita, Clustering. |
+| **Admin** | Ya | Dashboard, Monitoring Berita (tambah, detail, ubah, hapus = soft delete, pulihkan), ekspor CSV, Analisis, Trend Berita, Clustering, serta **kelola kategori berita**. |
 | **Pemantau** | **Tidak** | Hanya melihat dari luar (read-only): beranda pemantau, arsip berita, Analisis, Trend Berita, dan hasil Clustering terakhir. Tanpa aksi tulis, tanpa ekspor, tanpa berita terhapus. |
 
 - **Satu halaman login** untuk Superuser dan Admin (`GET /login`), dibatasi 5 percobaan per menit. Tanpa registrasi.
@@ -39,7 +39,7 @@ Tiga peran: **Superuser**, **Admin**, dan **Pemantau**.
 - Sidebar Superuser dan Admin sama; Superuser mendapat menu tambahan **Pengguna**.
   *(Asumsi: hanya kelola akun yang membedakan Superuser dari Admin — mohon dikonfirmasi bila ada hak lain yang diinginkan.)*
 
-Sidebar Superuser/Admin: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering** (+ **Pengguna** khusus Superuser).
+Sidebar Superuser/Admin: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering**, lalu seksi **Pengaturan**: **Kategori** (Superuser & Admin) dan **Pengguna** (khusus Superuser).
 Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clustering**.
 
 ---
@@ -109,6 +109,13 @@ Total berita, berita bulan ini, jumlah media, jumlah isu; grafik 12 bulan; top 5
 
 Kategori awal (contoh): Pemeriksaan Keuangan, Pemeriksaan Kinerja, PDTT, Kelembagaan, Lainnya.
 
+### Kategori Berita
+Kelola daftar kategori yang dipakai pada form Monitoring Berita (Superuser & Admin):
+- Daftar 20 baris per halaman, urut nama, dengan pencarian nama dan kolom **jumlah berita** yang memakai kategori tersebut.
+- Tambah, ubah, hapus. Nama **wajib, unik, maksimal 100 karakter**, spasi berlebih dirapikan.
+- Kategori yang **masih dipakai berita** (termasuk berita terhapus) **tidak bisa dihapus**; tampilkan pesan jelas berisi jumlah berita pemakai.
+- Hapus memakai konfirmasi modal; perubahan menampilkan notifikasi sukses.
+
 ### Analisis
 Apa yang paling banyak diberitakan pada periode terpilih (default tahun berjalan): peringkat isu, kategori, media beserta jumlah dan persentase. Klik baris membuka arsip terfilter.
 
@@ -128,18 +135,20 @@ Jumlah berita per hari/minggu/bulan, filter kategori dan isu, perbandingan denga
 
 **Dense/utilitarian modern**, mengikuti referensi visual **Prodex Admin Dashboard** (`docs/reference/prodex-1.jpg`, `docs/reference/prodex-2.jpg`). Bukti implementasi: `docs/screenshots/`.
 
-**Token warna (Tailwind `@theme`, `resources/css/app.css`):** `canvas #EBEBEE` · `ink #151515` · `muted #5B5A59` · `muted-soft #788B88` · `brand #3D48E8` · `brand-soft #9AA2DF` · `accent #E06542` · `line #ECECF0`.
+**Token warna (Tailwind `@theme`, `resources/css/app.css`):** `canvas #EBEBEE` · `ink #151515` · `muted #5B5A59` · `muted-soft #788B88` · **`brand #004AAD` (biru = warna primary)** · **`gold #FDB715` (kuning = highlight/status)** · `accent #E06542` (bahaya/hapus) · `line #ECECF0`.
+
+**Pemakaian kuning `#FDB715`:** garis penanda item nav aktif, badge status (mis. kategori), salah satu chip ikon KPI, dan seri kedua pada grafik. **Tombol utama tetap biru.**
 
 - **Kanvas & shell (panel admin):** panel admin **full screen tanpa gap** — `.shell` = `flex min-h-screen w-full bg-white` (tanpa padding luar, tanpa `rounded`, tanpa batas `max-width`); body tanpa padding; sidebar `lg:sticky lg:top-0 lg:h-screen` dengan `border-r border-line`; topbar `sticky top-0 z-10 bg-white` + `border-b border-line`. Kelas `bg-canvas` (#EBEBEE) hanya dipakai halaman **di luar** panel admin (login, halaman depan publik, mode pemantau).
 - **Sidebar:** `w-64`, `border-r border-line`, `px-4 py-5`; mark logo kotak 4 titik `h-9 w-9 rounded-[10px] bg-brand`; **pill gelap** identitas instansi (`rounded-xl bg-ink text-white`); label seksi `text-[11px] font-semibold uppercase tracking-widest text-muted-soft` (MENU / PENGATURAN); kartu profil di bawah `rounded-xl border border-line`.
-- **Nav item:** `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px]`; **aktif** `bg-black/[0.05] font-semibold text-ink` (tanpa aksen warna); tidak aktif `text-muted hover:bg-black/[0.03]`. Ikon `h-4 w-4` stroke. Di bawah `lg` sidebar diganti baris nav horizontal.
+- **Nav item:** `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px]`; **aktif** `bg-brand/[0.08] font-bold text-brand` + garis penanda kiri `h-5 w-[3px] rounded-full bg-gold`; tidak aktif `font-semibold text-muted hover:bg-black/[0.03] hover:text-ink`. Ikon `h-4 w-4` stroke. Di bawah `lg` sidebar diganti baris nav horizontal.
 - **Topbar:** `border-b border-line px-5 py-5 sm:px-7`; judul `text-xl font-bold tracking-tight text-ink` + subjudul `text-[13px] text-muted-soft`; kanan: field pencarian arsip (`rounded-xl border-black/10`) dan chip pengguna (avatar inisial `rounded-full bg-brand/10 text-brand` + nama + badge peran).
 - **Card:** `rounded-2xl border border-line bg-white p-5`; judul `text-[14.5px] font-semibold text-ink`.
-- **KPI (`x-stat-card`):** ikon lingkaran pastel 44px (`bg-brand/10`, `bg-brand-soft/25`, mint `#DDF3E6`, peach `#FDE6DD`), label `text-[13px] text-muted`, angka `text-2xl font-bold tracking-tight`.
+- **KPI (`x-stat-card`):** ikon lingkaran pastel 44px (`bg-brand/10` biru, `bg-gold/25` kuning, mint `#DDF3E6`, peach `#FDE6DD`), label `text-[13px] text-muted`, angka `text-2xl font-bold tracking-tight`.
 - **Tombol:** primer `bg-brand rounded-xl text-sm font-semibold text-white`; sekunder putih `border border-black/10`; gelap `bg-ink`; bahaya `bg-accent`.
 - **Input:** `rounded-xl border border-black/10 px-3.5 py-2.5 text-sm`, fokus `border-brand ring-2 ring-brand/15` (kelas bantu `.field` / `.label`).
-- **Tabel:** `w-full text-[13.5px]`; header `.table-head` (uppercase 11px `text-muted-soft`) dengan `border-b border-line`; sel `px-4 py-3.5`; pemisah baris `divide-y divide-line`; **tanpa border vertikal**; kategori/isu memakai `x-badge` (pill kecil `rounded-lg` 11px).
-- **Chart tren:** line, `fill: true`, `tension: 0.4`, `pointRadius: 0`, tinggi `h-64`; batang/segmen memakai `brand` dengan opasitas.
+- **Tabel:** `w-full text-[13.5px]`; header `.table-head` (uppercase 11px `text-muted-soft`) dengan `border-b border-line`; sel `px-4 py-3.5`; pemisah baris `divide-y divide-line`; **tanpa border vertikal**; kategori/isu memakai `x-badge` (pill kecil `rounded-lg` 11px) — kategori `gold`, isu `neutral`.
+- **Chart tren:** line, `fill: true`, `tension: 0.4`, `pointRadius: 0`, tinggi `h-64`; seri pertama `brand` (biru) dan seri kedua `gold` (kuning), area transparan.
 - **Empty state:** ikon lingkaran `bg-black/[0.04]`, judul `text-[14px] font-semibold`, deskripsi `text-[12.5px] text-muted-soft`.
 - **Login:** kartu `rounded-2xl border-line` di tengah kanvas + mark logo LENTERA dan tombol selebar kartu.
 - **Halaman depan publik:** hero `rounded-2xl border-line bg-white p-10`; judul `text-3xl font-bold tracking-tight text-ink`; maksimal **dua** tombol aksi (Masuk `bg-brand`, Pemantau `border border-black/10`).
@@ -168,6 +177,7 @@ GET  /news/export                 daftarkan SEBELUM /news/{news}
 GET  /analysis
 GET  /trends
 GET  /clustering · POST /clustering
+GET|POST|PUT|DELETE /categories ...  kelola kategori berita (Superuser & Admin)
 GET|POST|PUT /users ...           kelola akun, khusus Superuser
 ```
 
@@ -184,5 +194,7 @@ Rute internal wajib `auth`; rute `/` dan `/pemantau/*` **tanpa** `auth`. Aksi tu
 5. Clustering.
 6. Halaman depan publik dan mode pemantau (read-only tanpa login).
 7. Data contoh (khusus lokal), cek keamanan, README.
+
+> Catatan: **Kategori Berita (CRUD)** dan **refresh desain + palet warna biru/kuning** ditambahkan atas permintaan pemilik proyek setelah Tahap 2, di luar urutan tahap di atas.
 
 **Selesai** jika: halaman internal tertutup tanpa login, halaman depan dan mode pemantau terbuka tanpa login tetapi tanpa aksi tulis/ekspor dan tanpa berita terhapus, Admin tidak bisa membuka area Superuser, URL ganda ditolak dengan pesan jelas, angka antarhalaman cocok dengan arsip, berita terhapus tidak terhitung, berita setopik pada data uji masuk satu cluster, dan semua test lulus.

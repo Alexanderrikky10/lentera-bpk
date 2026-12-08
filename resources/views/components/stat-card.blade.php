@@ -3,7 +3,7 @@
 @php
     $tones = [
         'brand' => 'bg-brand/10 text-brand',
-        'soft' => 'bg-brand-soft/25 text-[#5b63c9]',
+        'gold' => 'bg-gold/25 text-[#7a5a00]',
         'mint' => 'bg-[#ddf3e6] text-[#2f8f5b]',
         'peach' => 'bg-[#fde6dd] text-accent',
     ];

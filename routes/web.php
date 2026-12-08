@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\NewsController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,10 @@ Route::middleware('auth')->group(function () {
         ->name('news.force-destroy');
 
     Route::resource('/news', NewsController::class)
+        ->middleware('role:superuser,admin');
+
+    Route::resource('/categories', CategoryController::class)
+        ->except(['show'])
         ->middleware('role:superuser,admin');
 
     Route::view('/analysis', 'analysis.index')->name('analysis.index');
