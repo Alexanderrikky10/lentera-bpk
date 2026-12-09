@@ -58,5 +58,94 @@
     .table-cell {
         @apply px-4 py-3.5 align-middle;
     }
+
+    /* Latar khas halaman publik (beranda & login). */
+    .landing-bg {
+        background-color: #04357f;
+        background-image:
+            radial-gradient(ellipse at 50% -10%, rgba(43, 141, 255, 0.55) 0%, transparent 55%),
+            radial-gradient(ellipse at 10% 105%, rgba(0, 74, 173, 0.75) 0%, transparent 58%),
+            linear-gradient(155deg, #06377f 0%, #0058bd 48%, #032c68 100%);
+    }
+
+    .landing-grid {
+        background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+        background-size: 24px 24px;
+        -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 72%);
+        mask-image: radial-gradient(ellipse at center, #000 0%, transparent 72%);
+    }
+}
+
+@keyframes lentera-float {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate3d(0, -18px, 0) scale(1.03);
+    }
+}
+
+@keyframes lentera-reveal {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes lentera-pulse-ring {
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 0.45;
+    }
+
+    50% {
+        transform: scale(1.12);
+        opacity: 0.15;
+    }
+}
+
+.deco-float {
+    animation: lentera-float 11s ease-in-out infinite;
+}
+
+.deco-float-slow {
+    animation: lentera-float 16s ease-in-out infinite;
+}
+
+.reveal {
+    animation: lentera-reveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reveal-delay-1 {
+    animation-delay: 0.12s;
+}
+
+.reveal-delay-2 {
+    animation-delay: 0.22s;
+}
+
+.reveal-delay-3 {
+    animation-delay: 0.34s;
+}
+
+.pulse-ring {
+    animation: lentera-pulse-ring 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deco-float,
+    .deco-float-slow,
+    .reveal,
+    .pulse-ring {
+        animation: none !important;
+    }
 }
 

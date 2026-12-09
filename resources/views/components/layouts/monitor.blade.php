@@ -1,0 +1,111 @@
+@props(['title' => null, 'subtitle' => null])
+
+@php
+    $menu = [
+        ['label' => 'Ringkasan', 'route' => 'pemantau.index', 'active' => 'pemantau.index'],
+        ['label' => 'Berita', 'route' => 'pemantau.news.index', 'active' => 'pemantau.news.*'],
+        ['label' => 'Analisis', 'route' => 'pemantau.analysis', 'active' => 'pemantau.analysis'],
+        ['label' => 'Trend', 'route' => 'pemantau.trend', 'active' => 'pemantau.trend'],
+        ['label' => 'Clustering', 'route' => 'pemantau.clustering', 'active' => 'pemantau.clustering'],
+    ];
+@endphp
+
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ $title ? $title.' — '.config('app.name') : config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-[#f4f7fc] text-ink antialiased">
+    <div class="flex min-h-screen flex-col">
+        <header class="sticky top-0 z-30 border-b border-white/10 bg-[#04357f] text-white shadow-sm">
+            <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+                <a href="{{ route('landing') }}" class="flex min-w-0 items-center gap-2.5">
+                    <span class="grid h-9 w-9 shrink-0 grid-cols-2 gap-[3px] rounded-[10px] bg-white/10 p-[7px] ring-1 ring-white/20">
+                        <span class="rounded-[2px] bg-white"></span>
+                        <span class="rounded-[2px] bg-white/60"></span>
+                        <span class="rounded-[2px] bg-white/60"></span>
+                        <span class="rounded-[2px] bg-white"></span>
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-[13px] font-bold leading-tight tracking-[0.22em]">LENTERA</span>
+                        <span class="block truncate text-[10px] text-white/55">BPK RI Perwakilan Kalbar</span>
+                    </span>
+                </a>
+
+                <nav class="order-3 flex w-full gap-1 overflow-x-auto lg:order-none lg:ml-4 lg:w-auto" aria-label="Menu pemantauan">
+                    @foreach ($menu as $item)
+                        <a
+                            href="{{ route($item['route']) }}"
+                            @class([
+                                'shrink-0 rounded-lg px-3 py-1.5 text-[12.5px] transition',
+                                'bg-white/15 font-semibold text-white' => request()->routeIs($item['active']),
+                                'font-medium text-white/65 hover:bg-white/10 hover:text-white' => ! request()->routeIs($item['active']),
+                            ])
+                        >
+                            {{ $item['label'] }}
+                        </a>
+                    @endforeach
+                </nav>
+
+                <div class="ml-auto flex items-center gap-2">
+                    <span class="hidden items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-gold sm:inline-flex">
+                        <span class="h-1.5 w-1.5 rounded-full bg-gold"></span>
+                        Baca saja
+                    </span>
+
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 rounded-full bg-gold px-3.5 py-1.5 text-[11.5px] font-bold text-[#3a2c00] transition hover:bg-[#ffc73f]">
+                            Dashboard
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-white/20">
+                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+                            </svg>
+                            Masuk
+                        </a>
+                    @endauth
+                </div>
+            </div>
+        </header>
+
+        <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-brand/70">Pemantauan Publik</p>
+                    <h1 class="mt-1 truncate text-2xl font-bold tracking-tight text-ink">{{ $title }}</h1>
+
+                    @if ($subtitle)
+                        <p class="mt-1 text-[13px] text-muted">{{ $subtitle }}</p>
+                    @endif
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('landing') }}" class="btn-secondary">Beranda</a>
+                </div>
+            </div>
+
+            <div class="mb-5 flex items-start gap-2 rounded-xl border border-brand/15 bg-brand/[0.04] px-3.5 py-2.5 text-[12px] leading-relaxed text-brand">
+                <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                </svg>
+                <p>Mode pemantau publik — data hanya bisa dilihat. Tidak ada tambah, ubah, atau hapus di area ini.</p>
+            </div>
+
+            {{ $slot }}
+        </main>
+
+        <footer class="border-t border-line bg-white">
+            <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11.5px] text-muted-soft sm:px-6">
+                <p>© {{ now()->year }} BPK RI Perwakilan Provinsi Kalimantan Barat</p>
+                <p>LENTERA — Lensa Tren dan Analisis Pemberitaan · Mode baca-saja</p>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>
+

@@ -19,6 +19,7 @@ class TrendController extends Controller
      */
     public function __invoke(TrendFilterRequest $request): View
     {
+        $monitor = (bool) $request->route('monitor', false);
         $granularity = $request->granularity();
         $from = $request->fromDate();
         $to = $request->toDate();
@@ -38,6 +39,7 @@ class TrendController extends Controller
         }
 
         return view('trends.index', array_merge($this->newsService->options(), [
+            'monitor' => $monitor,
             'granularity' => $granularity,
             'from' => $from,
             'to' => $to,

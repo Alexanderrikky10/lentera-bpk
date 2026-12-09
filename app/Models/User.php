@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'username', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -51,5 +51,15 @@ class User extends Authenticatable
     public function news(): HasMany
     {
         return $this->hasMany(News::class, 'created_by');
+    }
+
+    /**
+     * Proses clustering yang dibuat oleh pengguna ini.
+     *
+     * @return HasMany<ClusterRun, $this>
+     */
+    public function clusterRuns(): HasMany
+    {
+        return $this->hasMany(ClusterRun::class, 'created_by');
     }
 }

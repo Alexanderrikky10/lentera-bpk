@@ -1,4 +1,10 @@
-@props(['title' => null, 'subtitle' => null])
+@props(['title' => null, 'subtitle' => null, 'monitor' => false])
+
+@if ($monitor)
+    <x-layouts.monitor :title="$title" :subtitle="$subtitle">
+        {{ $slot }}
+    </x-layouts.monitor>
+@else
 
 @php
     $user = auth()->user();
@@ -209,3 +215,4 @@
     </div>
 </body>
 </html>
+@endif

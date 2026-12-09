@@ -1,13 +1,25 @@
-<x-layouts.app title="Analisis" subtitle="Isu, kategori, dan media yang paling banyak diberitakan">
+@php
+    $monitor = $monitor ?? false;
+@endphp
+
+<x-layouts.app
+    :monitor="$monitor"
+    :title="$monitor ? 'Analisis Pemberitaan' : 'Analisis'"
+    :subtitle="$monitor
+        ? 'Isu, kategori, dan media yang paling banyak diberitakan — hanya baca'
+        : 'Isu, kategori, dan media yang paling banyak diberitakan'"
+>
     @php
         $format = fn (int $value) => number_format($value, 0, ',', '.');
         $periodFrom = \Illuminate\Support\Carbon::parse($filters['date_from'])->translatedFormat('d M Y');
         $periodTo = \Illuminate\Support\Carbon::parse($filters['date_to'])->translatedFormat('d M Y');
         $linkParams = ['date_from' => $filters['date_from'], 'date_to' => $filters['date_to']];
+        $analysisUrl = $monitor ? route('pemantau.analysis') : route('analysis.index');
+        $newsIndexRoute = $monitor ? 'pemantau.news.index' : 'news.index';
     @endphp
 
     <x-card class="mb-4">
-        <form method="GET" action="{{ route('analysis.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <form method="GET" action="{{ $analysisUrl }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             <div>
                 <label for="date_from" class="label">Dari tanggal</label>
                 <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] }}" class="field">
@@ -20,7 +32,7 @@
 
             <div class="flex items-end gap-2 xl:col-span-2">
                 <button type="submit" class="btn-primary">Terapkan</button>
-                <a href="{{ route('analysis.index') }}" class="btn-secondary">Tahun berjalan</a>
+                <a href="{{ $analysisUrl }}" class="btn-secondary">Tahun berjalan</a>
             </div>
         </form>
 
@@ -48,6 +60,7 @@
                 :rows="$issueStats"
                 param="issue_id"
                 :extra="$linkParams"
+                :route-name="$newsIndexRoute"
                 empty-title="Belum ada isu"
                 empty-description="Berita pada periode ini belum memiliki isu/kasus terkait."
             />
@@ -57,6 +70,7 @@
                 :rows="$categoryStats"
                 param="category_id"
                 :extra="$linkParams"
+                :route-name="$newsIndexRoute"
                 empty-title="Belum ada kategori"
                 empty-description="Kategori terisi saat berita ditambahkan."
             />
@@ -66,6 +80,7 @@
                 :rows="$mediaStats"
                 param="media_id"
                 :extra="$linkParams"
+                :route-name="$newsIndexRoute"
                 empty-title="Belum ada media"
                 empty-description="Media terisi otomatis saat berita ditambahkan."
             />

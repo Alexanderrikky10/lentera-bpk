@@ -4,10 +4,10 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Agustus 2026 (Trend Berita)
-**Test terakhir:** `101 passed (358 assertions)` — `vendor\bin\pest`
-**Verifikasi visual terakhir:** 5/5 passed — granularitas Harian/Mingguan/Bulanan berfungsi, grafik 2 seri (biru `#004AAD` + kuning `#FDB715` putus-putus) ter-render, tabel rincian dengan badge “baru”, top 5 isu kenaikan, periode kosong tampil 0
-**Tahap aktif berikutnya:** Tahap 3 — Dashboard dan Analisis
+**Terakhir diperbarui:** 12 September 2026 (Tahap 7d — README)
+**Test terakhir:** `164 passed (800 assertions)` — `composer test` (setara `vendor\bin\pest`)
+**Smoke test terakhir:** keamanan HTTP (Tahap 7c) + perintah README diverifikasi (`composer test`, `vendor\bin\pest`, `vendor\bin\pint`)
+**Status:** seluruh tahap PRD 0–7 selesai; pengembangan lanjutan menunggu persetujuan
 
 ---
 
@@ -15,16 +15,20 @@
 
 | # | Tahap (PRD) | Status | Bukti singkat |
 | --- | --- | --- | --- |
-| 0.5 | **Refresh desain** mengikuti referensi Prodex Admin Dashboard | ✅ **Selesai** | 7 pemeriksaan visual passed + 4 screenshot di `docs/screenshots/` |
+| 0.5 | **Refresh desain** mengikuti referensi Prodex Admin Dashboard | ✅ **Selesai** | 7 pemeriksaan visual passed |
 | 1 | Setup, migrasi, model, seeder (superuser + admin), login tunggal + rate limit, middleware peran, layout & sidebar | ✅ **Selesai** | 27 test (saat itu) + smoke test peran (Superuser 200 / Admin 403) |
 | 2 | Monitoring Berita: CRUD, filter, ekspor, feature test | ✅ **Selesai** | 63 test (216 asersi) + smoke test 6 langkah |
 | 2.5 | **Kategori Berita (CRUD)** + palet **biru `#004AAD`** & **kuning `#FDB715`** | ✅ **Selesai** | 74 test (252 asersi) + 6/6 verifikasi visual |
 | 3a | **Dashboard**: filter (tanggal/media/kategori/isu), metrik, grafik tren 12 bulan + **grafik kategori**, top 5 isu & media, 10 berita terbaru (`NewsStatsService`) | ✅ **Selesai** | 83 test (289 asersi) + 5/5 verifikasi visual |
 | 3b | **Analisis**: peringkat isu/kategori/media + persentase + klik ke arsip terfilter (periode ikut terbawa) | ✅ **Selesai** | 91 test (313 asersi) + 4/4 verifikasi visual |
 | 4 | **Trend Berita**: granularitas hari/minggu/bulan, pembanding periode sebelumnya, 5 isu kenaikan, periode kosong = 0 | ✅ **Selesai** | 101 test (358 asersi) + 5/5 verifikasi visual |
-| 5 | Clustering (`ClusteringService`) | ⏳ Belum | — |
-| 6 | Halaman depan publik + mode pemantau (tanpa login) | ⏳ Belum | — |
-| 7 | Data contoh, cek keamanan, README | ⏳ Belum | — |
+| 5 | Clustering (`ClusteringService`) | ✅ **Selesai** | 122 test (480 asersi) + smoke test HTTP |
+| 6 | Halaman depan publik + mode pemantau (tanpa login) | ✅ **Selesai** | 7/7 verifikasi browser + login username (110 test saat itu) |
+| 7a | **Kelola akun pengguna** (`/users`, khusus Superuser): daftar/cari, tambah, ubah, hapus dengan penjagaan | ✅ **Selesai** | 26 test baru + smoke HTTP 11/11 |
+| 7b | **Data contoh khusus lokal:** seeder terpisah, pengaman `production`, idempoten | ✅ **Selesai** | 5 test baru + smoke seeder dev |
+| 7c | **Cek keamanan:** matrix otorisasi, mass assignment, XSS, CSRF, sesi, CSV injection, data internal + hardening | ✅ **Selesai** | 11 test keamanan + smoke HTTP |
+| 7d | **README** bahasa Indonesia: instalasi, konfigurasi, akun, data contoh, perintah, produksi, troubleshooting | ✅ **Selesai** | `README.md` ditulis ulang + `composer test` diverifikasi |
+| 7 | **Tahap 7 (7a–7d)** | ✅ **Selesai** | 164 test (800 asersi) + audit keamanan + README |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
 
@@ -54,10 +58,10 @@ php artisan serve                    # jalankan aplikasi
 
 **Akun seed** (bisa diubah di `.env` → `SUPERUSER_*`, `ADMIN_*`)
 
-| Peran | Email | Password |
-| --- | --- | --- |
-| Superuser | `superuser@lentera.test` | `password` |
-| Admin | `admin@lentera.test` | `password` |
+| Peran | Username | Email | Password |
+| --- | --- | --- | --- |
+| Superuser | `superuser` | `superuser@lentera.test` | `password` |
+| Admin | `admin` | `admin@lentera.test` | `password` |
 
 ---
 
@@ -78,7 +82,7 @@ php artisan serve                    # jalankan aplikasi
 
 ## Tahap 0.5 — Refresh Desain (Referensi Prodex Admin Dashboard) ✅
 
-**Sumber acuan:** Dribbble "Prodex: Admin Dashboard Design" (Barly Design). Gambar disimpan lokal: `docs/reference/prodex-1.jpg`, `docs/reference/prodex-2.jpg`.
+**Sumber acuan:** Dribbble "Prodex: Admin Dashboard Design" (Barly Design). Referensi cukup dicatat di PRD; tidak ada gambar acuan yang disimpan di repositori.
 
 **Token baru** (`resources/css/app.css`, Tailwind `@theme`)
 
@@ -108,13 +112,13 @@ php artisan serve                    # jalankan aplikasi
 
 **Elemen referensi yang sengaja TIDAK ditiru** (bukan fitur LENTERA, tidak ada di PRD): bell notifikasi, toggle dark mode, kartu promo "Upgrade", grup avatar +2, hint ⌘K, dropdown workspace. Pencarian topbar dibuat **fungsional** (submit ke filter `/news?q=`).
 
-**Penyesuaian full-bleed (revisi pemilik proyek):** gap kiri/kanan/atas/bawah pada referensi ternyata hanya bingkai screenshot, bukan bagian desain. Panel admin diubah menjadi **full screen**: `.shell` = `flex min-h-screen w-full bg-white` (padding luar, `rounded-[26px]`, border, dan `max-w` dihapus), body tanpa padding, sidebar `lg:sticky lg:top-0 lg:h-screen`, topbar `sticky top-0 z-10 bg-white`. Halaman non-panel (login, nanti halaman depan & pemantau) tetap memakai kanvas `#EBEBEE` dengan kartu berbingkai.
+**Penyesuaian full-bleed (revisi pemilik proyek):** gap kiri/kanan/atas/bawah pada referensi ternyata hanya bingkai gambar, bukan bagian desain. Panel admin diubah menjadi **full screen**: `.shell` = `flex min-h-screen w-full bg-white` (padding luar, `rounded-[26px]`, border, dan `max-w` dihapus), body tanpa padding, sidebar `lg:sticky lg:top-0 lg:h-screen`, topbar `sticky top-0 z-10 bg-white`. Halaman non-panel (login, nanti halaman depan & pemantau) tetap memakai kanvas `#EBEBEE` dengan kartu berbingkai.
 
 **Bukti**
 - `npm run build` → CSS `app-_6B_AbCV.css` 55.35 kB
 - `vendor\bin\pest` → **63 passed (216 assertions)** (tidak ada test yang rusak akibat refactor)
 - Verifikasi browser headless (Chrome 158): run 1 = 7/7 passed (login, login-submit, dashboard, monitoring berita, detail berita, pengguna, nav mobile); run 2 (setelah full-bleed) = 5/5 passed — shell di `x:0,y:0, 1440×900`, `border-radius: 0`, `border: 0`, body padding 0, sidebar `0,0 256×900` + pembatas 1px, header `position: sticky; top: 0`, mobile 390 tanpa overflow horizontal (tabel scroll di dalam kontainernya).
-- Screenshot terbaru: `docs/screenshots/01-login.png`, `02-dashboard.png`, `03-monitoring-berita.png`, `05-mobile-berita.png`
+- Verifikasi visual: login, dashboard, arsip berita, sidebar, dan tampilan mobile sesuai acuan.
 - **Sidebar lebih bold (revisi pemilik proyek):** semua item menu `font-semibold` (600), item aktif `font-bold` (700) + latar `black/[0.05]` + teks `ink`; diverifikasi di browser (computed weight 600/700) dan weight 700 tersedia di build (`instrument-sans-700-normal`)
 
 ---
@@ -235,7 +239,7 @@ php artisan serve                    # jalankan aplikasi
 - `vendor\bin\pest` → **74 passed (252 assertions)**
 - `npm run build` → `app-QoIwTZUk.css` 55.88 kB (13 kemunculan `#004aad`/`#fdb715`, **0** `#3D48E8`)
 - Verifikasi browser (6/6 passed): nav aktif `rgb(0,74,173)` + penanda `rgb(253,183,21)`; tombol primer `rgb(0,74,173)`; badge kategori `rgb(254,237,196)`; halaman `/categories` menampilkan 5 kategori seed + kolom Dipakai; tambah "Uji Verifikasi" sukses (6 baris); hapus kategori terpakai **ditolak**, hapus kategori tak terpakai sukses (kembali 5 baris, data uji dibersihkan)
-- Screenshot: `docs/screenshots/07-kategori.png`, `06-sidebar.png`, `02-dashboard.png`, `03-monitoring-berita.png`
+- Verifikasi visual: daftar kategori, sidebar, dashboard, dan arsip berita tampil sesuai rancangan.
 
 ---
 
@@ -268,7 +272,7 @@ php artisan serve                    # jalankan aplikasi
 - `vendor\bin\pest` → **83 passed (289 assertions)**; Pint PASS
 - `npm run build` → sukses
 - Verifikasi browser (5/5 passed): filter card 5 field; KPI 3/0/3/3 sesuai data contoh; `Chart.getChart('#trend-chart')` → line, 12 label, data `[0,0,0,0,0,0,0,3,0,0,0,0]`; `#category-chart` → doughnut, `['Pemeriksaan Keuangan']` `[3]`, legenda **“3 · 100,0%”**; filter Media=Pontianak Post → **1 filter aktif**, total 3→1, grafik ikut turun; rentang 2030 → KPI 0 + semua empty state
-- Screenshot: `docs/screenshots/02-dashboard.png`, `08-dashboard-grafik.png`, `09-dashboard-filter.png`, `10-dashboard-daftar.png`, `11-dashboard-kosong.png`
+- Verifikasi visual: filter dashboard, KPI, kedua grafik, top 5, dan daftar 10 berita terbaru tampil sesuai data.
 
 ---
 
@@ -284,7 +288,7 @@ php artisan serve                    # jalankan aplikasi
 **Bukti**
 - `vendor\bin\pest` → **91 passed (313 assertions)**; Pint PASS; `npm run build` sukses
 - Verifikasi browser (4/4 passed): input tanggal `2026-01-01` / `2026-12-09`, baris “Periode 01 Jan 2026 – 09 Des 2026 · 3 berita”; Kategori `Pemeriksaan Keuangan 3 · 100,0%`, 3 isu & 3 media masing-masing `1 · 33,3%` (bar `rgb(0,74,173)`); klik baris Isu “Dana Desa” → `/news?date_from=2026-01-01&date_to=2026-12-09&issue_id=2` menampilkan **1 berita** dengan filter Isu terpilih; periode 2030 → “Belum ada berita pada periode ini”
-- Screenshot: `docs/screenshots/12-analisis.png`, `13-analisis-klik-arsip.png`
+- Verifikasi visual: peringkat isu/kategori/media dan tautan arsip terfilter berjalan sesuai periode.
 
 ---
 
@@ -308,30 +312,203 @@ php artisan serve                    # jalankan aplikasi
 **Bukti**
 - `vendor\bin\pest` → **101 passed (358 assertions)**; Pint PASS; `npm run build` sukses
 - Verifikasi browser (5/5 passed): default **Bulanan** aktif `rgb(0,74,173)`, periode `01 Jan 2026 – 09 Des 2026`, pembanding `23 Jan 2025 – 31 Des 2025`; KPI `3 / 0 / baru / 3 (Agt 2026)`; `Chart.getChart('#trend-chart')` → line, 12 label, dataset **“Periode ini” #004AAD** `[0,0,0,0,0,0,0,3,0,0,0,0]` + **“Periode sebelumnya” #FDB715 dash[6,4]** semua 0, kanvas ter-paint (23.378 px biru, 224 px kuning); Harian → 343 label/baris, Mingguan → 50 label (`Mgg 29 Des`, `Mgg 05 Jan`, …); tabel rincian 12 baris + badge “baru” + baris TOTAL; kartu isu 3 baris dengan badge “baru”; filter kategori lain (Kelembagaan) → 0; periode 2030 → KPI 0 + catatan “nilai 0” + “Belum ada isu pada periode ini”
-- Screenshot: `docs/screenshots/14-trend-berita.png`, `15-trend-grafik.png`, `16-trend-mingguan.png`, `17-trend-tabel-isu.png`, `18-trend-kosong.png`
+- Verifikasi visual: granularitas, grafik dua seri, tabel rincian, dan kartu kenaikan isu tampil sesuai data.
 
 ---
 
-## Tahap Berikutnya (belum dikerjakan)
+## Tahap 5 — Clustering ✅
 
-### Tahap 5 — Clustering ⏳
-- [ ] `app/Services/ClusteringService.php` + daftar **stopword Indonesia**
-- [ ] Teks = judul + ringkasan + isu → lowercase, buang tanda baca & stopword; **TF-IDF**, **cosine similarity**, **agglomerative average linkage**
-- [ ] Ambang default **0,30** (rentang 0,10–0,80), maksimal **500 berita**, label = 3 kata berbobot tertinggi
-- [ ] Berita tanpa pasangan → **"Tidak terkelompok"**; simpan run terakhir (`cluster_runs`/`clusters`/`cluster_news`)
-- [ ] **Unit test** untuk logika clustering + halaman hasil
+- [x] `app/Support/IndonesianStopwords.php` — daftar stopword Bahasa Indonesia; hanya kata fungsi umum, kata domain berita (dana, desa, korupsi, pemeriksaan, dll.) tetap dipertahankan.
+- [x] `app/Services/ClusteringService.php` — praproses (lowercase, buang URL/tanda baca, token minimal 3 huruf, buang stopword), **TF-IDF**, **cosine similarity**, **agglomerative average linkage** dengan pembaruan Lance-Williams.
+- [x] Ambang default **0,30** (rentang 0,10–0,80), maksimal **500 berita terbaru** pada periode; berita terhapus tidak diproses.
+- [x] Label cluster = **3 kata** dengan bobot TF-IDF tertinggi; berita tanpa pasangan masuk **“Tidak terkelompok”**.
+- [x] Simpan hasil terakhir ke `cluster_runs` / `clusters` / `cluster_news`; hasil proses sebelumnya diganti agar yang ditampilkan selalu yang terakhir.
+- [x] `ClusteringRequest` + `ClusteringController` + halaman `/clustering`: form periode & ambang, ringkasan hasil, daftar cluster, dan tautan ke detail berita.
+- [x] Halaman publik read-only `/pemantau/clustering` + menu Clustering di layout pemantau; tanpa form/aksi tulis dan tanpa nama pengarsip.
+- [x] 12 test baru `tests/Feature/Clustering/ClusteringTest.php`; total **122 test / 480 asersi**.
 
-### Tahap 6 — Halaman Depan Publik & Mode Pemantau ⏳
-- [ ] **Pasang & pakai GSAP, Motion, dan Lenis** (animasi reveal/hover/transisi + smooth scroll) **hanya** di halaman publik & pemantau; hormati `prefers-reduced-motion`; panel admin tetap minim animasi
-- [ ] `GET /` halaman depan menarik: hero + angka publik + 5 berita terbaru + tombol **Masuk** & **Masuk ke Pemantau**
-- [ ] `/pemantau`, `/pemantau/news`, `/pemantau/analysis`, `/pemantau/trends`, `/pemantau/clustering` — **read-only tanpa login**, tanpa ekspor, tanpa berita terhapus, layout header publik
-- [ ] Test: pemantau terbuka tanpa login, aksi tulis tetap tertutup, tidak membocorkan data internal
+**Berkas**
 
-### Tahap 7 — Data Contoh, Keamanan, README ⏳
-- [ ] Data contoh khusus lokal (seeder terpisah, tidak jalan di produksi)
-- [ ] **CRUD akun** di `/users` (khusus Superuser) menggantikan placeholder
-- [ ] Cek keamanan: otorisasi tiap rute, mass assignment, XSS Blade, CSV injection (sudah ada test), rate limit
-- [ ] `README.md` berbahasa Indonesia: instalasi, perintah harian, akun seed, catatan MySQL Laragon
+| Area | Berkas |
+| --- | --- |
+| Stopword | `app/Support/IndonesianStopwords.php` |
+| Service | `app/Services/ClusteringService.php` |
+| Request/Controller | `app/Http/Requests/Clustering/ClusteringRequest.php`, `app/Http/Controllers/ClusteringController.php` |
+| View | `resources/views/clustering/index.blade.php`, `resources/views/components/layouts/monitor.blade.php` |
+| Rute | `routes/web.php` (`GET|POST /clustering`, `GET /pemantau/clustering`) |
+| Test | `tests/Feature/Clustering/ClusteringTest.php` |
+
+**Bukti**
+- `vendor\bin\pest` → **122 passed (480 assertions)**; Pint PASS; `npm run build` sukses.
+- Smoke test HTTP: `/pemantau/clustering` → 200, menampilkan “Clustering Pemberitaan” dan “Hasil terakhir”, tanpa form “Jalankan Clustering”; `/clustering` untuk guest tetap diarahkan ke login.
+
+---
+
+## Tahap 6 — Halaman Depan Publik & Mode Pemantau ✅
+## Tahap 6 — Halaman Depan Publik & Mode Pemantau ✅
+
+- [x] Beranda publik `GET /` (`LandingController` + `landing.blade.php`): latar biru bergradasi + lingkaran kuning, kartu kaca, angka publik (berita/media/isu), tombol **Pemantauan** dan **Masuk sebagai Admin atau Superuser**, tautan Monitoring/Analisis/Saluran Pemantauan. Blok “Backend belum terhubung” dihapus.
+- [x] Login didesain ulang mengikuti beranda: judul **“Masuk sebagai Admin atau Superuser”**, kartu putih, toggle kata sandi (Alpine), tautan kembali ke beranda dan mode pemantau.
+- [x] Login memakai **username** (kolom `users.username`, unik, dicocokkan case-insensitive dan tanpa spasi tepi). Email tetap tersimpan sebagai data akun tetapi tidak bisa dipakai untuk masuk.
+- [x] Mode pemantau publik tanpa login: `/pemantau`, `/pemantau/berita`, `/pemantau/berita/{news}`, `/pemantau/analisis`, `/pemantau/trend`. Memakai ulang controller + view admin lewat prop `monitor` dan route default `monitor=true`, dengan layout publik `x-layouts.monitor`.
+- [x] Read-only: tanpa tambah/ubah/hapus/ekspor; berita terhapus tidak tampil; detail tidak menampilkan “Diarsipkan oleh”/“Terakhir diperbarui”; tautan peringkat diarahkan ke `/pemantau/berita` (bukan `/news`).
+- [x] Semua aksi tulis tetap di balik middleware `auth` + `role` (diuji dari sisi guest).
+- [x] Animasi ringan CSS (reveal/float/pulse) dan menghormati `prefers-reduced-motion`. **GSAP/Motion/Lenis tidak dipasang** (tanpa dependency baru, menunggu persetujuan).
+- [x] `optimizedFallbacks: false` pada font Bunny agar `npm run build` tetap jalan tanpa paket opsional `fontaine`.
+- [x] 7 test baru `tests/Feature/PublicMonitorTest.php`; total **110 test / 428 asersi**.
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Controller | `LandingController`; flag `monitor` di `DashboardController`, `NewsController`, `AnalysisController`, `TrendController` |
+| Rute | `routes/web.php` (`landing` + grup `pemantau.*` dengan `defaults('monitor', true)`) |
+| View | `landing.blade.php`, `auth/login.blade.php`, `components/layouts/{guest,monitor,app}.blade.php`, `dashboard/analysis/trends/news` (mode monitor) |
+| CSS | `resources/css/app.css` (`.landing-bg`, `.landing-grid`, animasi reveal/float) |
+| Test | `tests/Feature/PublicMonitorTest.php`, `AuthenticationTest` (test root diganti) |
+
+**Bukti**
+- `vendor\bin\pest` → **110 passed (428 assertions)**; Pint PASS; `npm run build` sukses (CSS 55.10 kB).
+- Verifikasi browser 7/7 lolos (desktop 1440×900 + mobile 390×844): beranda tanpa “Backend belum terhubung”; tombol Pemantauan membuka `/pemantau` tanpa login; halaman pemantau tanpa kontrol tulis; detail tanpa data internal; analisis/trend publik; mobile tanpa overflow horizontal.
+- Verifikasi visual: beranda, login username, dan seluruh halaman pemantau tampil sesuai rancangan di desktop maupun mobile.
+
+---
+
+## Tahap 7a — Kelola Akun Pengguna ✅
+
+**Kebutuhan PRD yang sudah terpenuhi**
+
+- [x] Menu **Pengguna** di seksi PENGATURAN (desktop + nav mobile) hanya untuk Superuser; rute `/users` memakai middleware `role:superuser`
+- [x] Daftar **20 baris/halaman** urut nama + pencarian `q` (nama, username, email) + kolom **Berita Diarsipkan** (`withCount` termasuk berita terhapus)
+- [x] Tambah akun: `name`, `username` (unik), `email` (unik), `role` (`superuser`/`admin`), kata sandi + konfirmasi
+- [x] Ubah akun: kata sandi **opsional** (kosong = tidak diubah), username/email unik mengabaikan akun sendiri
+- [x] Hapus akun dengan konfirmasi modal + notifikasi sukses
+- [x] **Penjagaan hapus**: akun yang sedang dipakai login, sudah mengarsipkan berita (termasuk berita terhapus), pembuat hasil clustering terakhir, atau Superuser terakhir → ditolak dengan pesan jelas
+- [x] **Penjagaan ubah**: peran akun sendiri tidak bisa diturunkan; Superuser terakhir tidak bisa dijadikan Admin
+- [x] Username & email dinormalisasi **huruf kecil tanpa spasi tepi**; kata sandi di-hash oleh cast `hashed`; minimal 8 karakter + konfirmasi
+- [x] Otorisasi diperiksa di server (middleware + `UserRequest::authorize()`), bukan hanya menyembunyikan tombol
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Service | `app/Services/UserService.php` (`paginate`, `create`, `update`, `delete`, penjagaan) |
+| Validasi | `app/Http/Requests/User/UserRequest.php` (normalisasi, rules, pesan Indonesia) |
+| Controller | `app/Http/Controllers/UserController.php` |
+| View | `resources/views/users/{index,create,edit}.blade.php`, `components/user-form.blade.php` |
+| Model/Rute | `app/Models/User.php` (+ relasi `clusterRuns()`), `routes/web.php` (`Route::resource('/users')->except(['show'])`) |
+| Test | `tests/Feature/User/UserManagementTest.php` (26 test) |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS; `vendor\bin\pest` → **148 passed (585 assertions)**; `npm run build` → sukses (`app-CVmhDMDO.css` 55.22 kB)
+- `php artisan route:list --name=users` → 6 rute (`index`, `store`, `create`, `update`, `destroy`, `edit`) semuanya di balik `role:superuser`
+- Smoke test HTTP nyata (MySQL `lentera`, server port 8130): login superuser → `/dashboard` · `/users` 200 + tombol Tambah · tambah akun uji sukses · cari akun sukses · form ubah 200 + petunjuk sandi · ubah tanpa sandi sukses (nama berubah) · hapus akun sukses · akun uji hilang · login admin → `/dashboard` 200 · **admin `/users` 403** · data dev kembali 2 akun (data uji dibersihkan)
+
+**Catatan**
+
+- PRD menyebut “nonaktifkan akun”, tetapi tabel `users` tidak punya kolom status. Untuk sementara **penonaktifan digantikan hapus dengan penjagaan**; bila pemilik proyek ingin status aktif/nonaktif, perlu kolom baru + pengecekan saat login.
+- `LocalSampleSeeder` **tidak** dipanggil `DatabaseSeeder`; pengaman lingkungan produksi & idempotensi dikerjakan Tahap 7b.
+
+---
+
+## Tahap 7b — Data Contoh Khusus Lokal ✅
+
+**Kebutuhan PRD yang sudah terpenuhi**
+
+- [x] `LocalSampleSeeder` tetap **terpisah** dan **tidak** dipanggil `DatabaseSeeder` (diuji: seeder bawaan hanya membuat 2 akun + 5 kategori, 0 berita)
+- [x] **Tidak berjalan di produksi**: `app()->environment(LocalSampleSeeder::BLOCKED_ENVIRONMENTS)` → seeder berhenti dengan pesan jelas (diuji + smoke `APP_ENV=production`)
+- [x] **Idempoten**: URL yang sudah ada dilewati (`NewsService::findByUrl()`), dijalankan berulang tidak menggandakan berita/media/isu
+- [x] Akun pembuat: admin, fallback Superuser; bila belum ada akun sama sekali seeder berhenti dengan pesan “jalankan UserSeeder dulu”
+- [x] Kategori fallback dibuat bila `CategorySeeder` belum dijalankan; data contoh tetap lewat `NewsService` (media/isu `firstOrCreate`, hash URL)
+- [x] Ringkasan hasil di konsol: `X berita contoh dibuat, Y dilewati karena URL sudah ada`
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Seeder | `database/seeders/LocalSampleSeeder.php` (`BLOCKED_ENVIRONMENTS`, fallback akun/kategori, idempotensi) |
+| Test | `tests/Feature/Seeders/LocalSampleSeederTest.php` (5 test) |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS; `vendor\bin\pest` → **153 passed (606 assertions)**
+- Test baru: data contoh dibuat (3 berita, 3 media, 3 isu, pemilik admin) · produksi tidak membuat apa pun · dijalankan 2× tetap 3 berita · `DatabaseSeeder` tidak memanggil seeder contoh · tanpa akun seeder berhenti tanpa efek samping
+- Smoke MySQL `lentera`: `php artisan db:seed --class=LocalSampleSeeder --force` → **0 dibuat, 3 dilewati**; dengan `APP_ENV=production` → **“data contoh tidak dibuat pada lingkungan production”**; hitungan akhir tetap `news=3 media=3 issues=3 users=2`
+
+**Catatan**
+
+- Data contoh hanya untuk tampilan lokal; database produksi tetap bersih dan siap diisi data nyata.
+- Menjalankan `DatabaseSeeder` di produksi tetap aman (hanya akun awal + kategori), karena seeder contoh tidak ikut dipanggil.
+
+---
+
+## Tahap 7c — Cek Keamanan ✅
+
+**Hasil audit**
+
+| Area | Temuan | Bukti |
+| --- | --- | --- |
+| Otorisasi rute | 37 rute: seluruh rute internal di balik `auth` + `role`; `/` dan `/pemantau/*` publik sesuai PRD | `php artisan route:list -v` + test matrix |
+| Mass assignment | Controller memakai `validated()`; service menyusun atribut eksplisit sehingga `created_by`, `url_hash`, `id` over-post diabaikan | Test over-posting |
+| XSS | Tidak ada `{!! !!}` di seluruh view; output Blade di-escape default; `@json` memakai `JSON_HEX_TAG/APOS/AMP/QUOT` | Test payload `<script>` di judul, ringkasan, kategori, nama akun |
+| SQL injection | `selectRaw`/`groupByRaw` hanya berisi string statis; filter memakai binding + `Rule::exists` | Audit manual |
+| CSV injection | `csvCell()` memberi awalan `'` untuk `= + - @ TAB CR` | Test `=`, `+`, `-`, `@` |
+| CSRF | Semua form tulis punya `@csrf`; POST tanpa token dijawab **419** | Smoke HTTP nyata |
+| Sesi | `session()->regenerate()` setelah login, `invalidate()` + `regenerateToken()` saat logout, cookie `HttpOnly` | Smoke HTTP + code review |
+| Login | Rate limit 5 percobaan/menit per username+IP, pesan seragam, email tidak bisa dipakai login | Test existing |
+| Data internal | Pemantau tanpa email, “Diarsipkan oleh”, tautan internal, dan kontrol tulis; berita terhapus 404 | Test halaman publik |
+| Sandi | Hash tidak pernah dirender; validasi minimal 8 karakter + konfirmasi | Test + code review |
+
+**Hardening yang dikerjakan**
+
+- [x] `StoreNewsRequest::authorize()` dan `CategoryRequest::authorize()` memeriksa peran Superuser/Admin sebagai lapisan kedua di samping middleware
+- [x] `DELETE /news/{id}/force` menolak berita yang belum di-soft delete (`404`), sesuai PRD “hapus permanen berita yang sudah di-soft delete”
+- [x] Test keamanan baru `tests/Feature/Security/SecurityAuditTest.php` (11 test / 194 asersi)
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Test | `tests/Feature/Security/SecurityAuditTest.php` |
+| Hardening | `app/Http/Requests/News/StoreNewsRequest.php`, `app/Http/Requests/Category/CategoryRequest.php`, `app/Http/Controllers/NewsController.php` |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS; `vendor\bin\pest` → **164 passed (800 assertions)**
+- Smoke HTTP nyata (MySQL `lentera`, port 8130): cookie sesi `HttpOnly` = true · `POST /login` tanpa token = **419** · login superuser 200 → dashboard · admin `GET /users` **403** · admin `POST /users` **403** · guest `POST /users` diarahkan ke `/login` · `/pemantau/berita` 200 tanpa “Ekspor CSV”/“Tambah Berita”/tautan internal + badge “Baca saja”
+
+**Rekomendasi (belum dikerjakan, perlu persetujuan)**
+
+- Header keamanan (CSP, `X-Frame-Options`, `Referrer-Policy`) — di luar PRD, belum dipasang.
+- Throttle `POST /clustering` untuk mencegah penyalahgunaan CPU oleh akun login.
+- Produksi: `APP_DEBUG=false`, HTTPS + cookie `Secure`, dan `APP_URL` benar (sudah ditulis di `README.md`).
+
+---
+
+## Tahap 7d — README ✅
+
+- [x] `README.md` ditulis ulang dalam **bahasa Indonesia**: ringkasan aplikasi, fitur, peran, teknologi, dan prasyarat
+- [x] Instalasi lokal Windows + Laragon: menjalankan MySQL (Start All / `mysqld.exe` manual), membuat database `lentera`, `composer install`, menyalin `.env`, `key:generate`, `migrate --seed`, `npm install`/`npm run build`, `artisan serve`
+- [x] Konfigurasi `.env` penting (`APP_*`, `DB_*`, session/cache, kredensial seeder) + perintah setelah mengubah `.env`
+- [x] Akun seed + peringatan mengganti kata sandi default dan sifat `firstOrCreate`
+- [x] Data contoh lokal: perintah, pengaman produksi, idempotensi, peringatan `migrate:fresh`
+- [x] Perintah harian: `serve`, `dev`/`build`, `pest`, `pint`, `route:list`, `migrate`, `db:seed`, `optimize`, `tinker`
+- [x] Testing: SQLite in-memory, portabilitas query, status **164 test / 800 asersi**
+- [x] Struktur direktori, tabel rute + hak akses, checklist produksi (debug mati, HTTPS/Secure cookie, backup, document root), catatan keamanan, troubleshooting, catatan pengembangan
+- [x] Perintah yang didokumentasikan diverifikasi: `vendor\bin\pest` → 164 passed (800 assertions) · `composer test` → sama · `vendor\bin\pint` → PASS
+
+**Berkas:** `README.md`
+
+---
+
+## Pengembangan Lanjutan (menunggu persetujuan)
+
+- **GSAP + Motion + Lenis** untuk halaman publik & mode pemantau (PRD Tahap 6) — belum dipasang; saat ini memakai animasi CSS yang menghormati `prefers-reduced-motion`.
+- **Header keamanan** CSP / `X-Frame-Options` / `Referrer-Policy`.
+- **Throttle `POST /clustering`** untuk mencegah beban CPU berulang.
+- **Self-host font** agar tipografi mode dev sama dengan produksi.
+- **Status aktif/nonaktif akun** (kolom baru + blokir login) bila “nonaktifkan akun” pada PRD ingin diterapkan harfiah.
 
 ---
 
@@ -347,11 +524,11 @@ php artisan serve                    # jalankan aplikasi
 | 6 | Kolom CSV | Judul, Media, Kategori, Isu, Tanggal Publikasi, URL, Ringkasan; delimiter koma; sel berbahaya diberi `'` |
 | 7 | Trend | Default granularitas **bulan**, rentang `date_from`/`date_to` (default 1 Jan tahun berjalan – hari ini), segmented control harian/mingguan/bulanan, pembanding otomatis |
 | 8 | Analisis | Default periode **1 Jan tahun berjalan – hari ini**, peringkat **10 teratas** per isu/kategori/media, klik baris → `/news` terfilter **+ periode** ikut terbawa |
-| 9 | Pembeda Superuser vs Admin | Kelola akun + hapus permanen berita (masih **asumsi**, menunggu konfirmasi) |
+| 9 | Pembeda Superuser vs Admin | **Kelola akun** (`/users`, CRUD khusus Superuser, dikerjakan Tahap 7a) + hapus permanen berita |
 | 10 | Saran otomatis media/isu | `<datalist>` bawaan browser, tanpa JS/package baru |
 | 11 | Referensi desain | **Prodex Admin Dashboard** (Dribbble); token `canvas #EBEBEE`, `ink #151515`, `brand #3D48E8`, `accent #E06542`, `line #ECECF0` |
 | 12 | Elemen referensi yang tidak dipakai | bell notifikasi, toggle dark mode, kartu promo "Upgrade", grup avatar +2, hint ⌘K, dropdown workspace (bukan fitur PRD) |
-| 13 | Data contoh lokal | `LocalSampleSeeder` (3 berita) untuk verifikasi tampilan; **tidak** dipanggil `DatabaseSeeder`, jalankan manual |
+| 13 | Data contoh lokal | `LocalSampleSeeder` (3 berita) untuk verifikasi tampilan; **tidak** dipanggil `DatabaseSeeder`, **diblokir di `production`**, dan **idempoten** (URL yang sudah ada dilewati); jalankan manual |
 | 14 | Kelola kategori | **Superuser & Admin**; hapus ditolak bila kategori masih dipakai berita (termasuk berita terhapus) |
 | 15 | Warna korporat | **Biru `#004AAD` = primary** (tombol, link, nav aktif, logo); **Kuning `#FDB715` = highlight/status** (penanda nav aktif, badge kategori, chip KPI, seri chart kedua); merah `#E06542` khusus hapus |
 | 16 | Filter dashboard | Parameter `date_from`, `date_to`, `media_id`, `category_id`, `issue_id` (memakai ulang `NewsFilterRequest`), disimpan di query string |
@@ -359,14 +536,18 @@ php artisan serve                    # jalankan aplikasi
 | 18 | Query bulanan portabel | `substr(news.published_at, 1, 7)` + `groupByRaw` (jalan di MySQL & SQLite) |
 | 19 | Bucket trend | Hitung per tanggal (`whereDate` + group by tanggal), lalu kelompokkan ke minggu (mulai Senin)/bulan di PHP; kunci tanggal dinormalisasi `substr(...,0,10)` karena SQLite menyimpan datetime |
 | 20 | Animasi (permintaan pemilik proyek) | **GSAP** + **Motion** (npm `motion`) + **Lenis**; dipakai **hanya** di halaman depan publik & mode pemantau (Tahap 6), panel admin tetap minim animasi, wajib hormati `prefers-reduced-motion` |
+| 21 | Clustering | Stopword Indonesia di `app/Support/IndonesianStopwords.php`; TF-IDF + cosine similarity + agglomerative average linkage; ambang default 0,30 (0,10–0,80); maks 500 berita terbaru; label 3 kata; simpan hanya hasil terakhir; “Tidak terkelompok” disimpan sebagai cluster khusus |
+| 22 | Kelola akun | CRUD `/users` khusus Superuser; username & email huruf kecil; sandi minimal 8 karakter + konfirmasi; hapus ditolak bila akun dipakai login / punya berita / pembuat clustering terakhir / Superuser terakhir |
+| 23 | Keamanan | Hapus permanen hanya untuk berita ter-soft delete; FormRequest tulis memeriksa peran; CSRF & escape Blade default Laravel; rekomendasi header keamanan + throttle clustering menunggu persetujuan |
+| 24 | Dokumentasi | `README.md` berbahasa Indonesia sebagai panduan operasional; spesifikasi di `PRD.md`; status pekerjaan di `PROGRESS.md` |
 
 ---
 
-## Inventaris Test (101 test / 358 asersi)
+## Inventaris Test (164 test / 800 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
-| `tests/Feature/Auth/AuthenticationTest.php` | 14 | Guest ditolak, layar login, login admin/superuser, kredensial salah, wajib isi, throttle 5×, logout, `/` redirect |
+| `tests/Feature/Auth/AuthenticationTest.php` | 16 | Guest ditolak, layar login, login username admin/superuser (case-insensitive), email ditolak, kredensial salah, wajib isi, throttle 5×, logout, beranda publik di `/` |
 | `tests/Feature/Auth/RoleAccessTest.php` | 5 | Superuser buka `/users` 200, Admin 403, guest redirect, menu hanya Superuser, cast enum |
 | `tests/Feature/FoundationTest.php` | 3 | TZ + locale, seeder 1 superuser + 1 admin + 5 kategori, idempoten |
 | `tests/Feature/NewsModelTest.php` | 5 | Relasi berita, soft delete, `url_hash` unik, isu nullable, pivot clustering |
@@ -377,6 +558,11 @@ php artisan serve                    # jalankan aplikasi
 | `tests/Feature/Dashboard/DashboardStatsTest.php` | 9 | Metrik hanya berita aktif, filter tanggal/media/kategori/isu, seri 12 bulan, distribusi kategori + persentase, top isu/media, 10 terbaru, kanvas grafik, empty state, guard guest |
 | `tests/Feature/Analysis/AnalysisTest.php` | 8 | Default periode tahun berjalan, peringkat + persentase, tautan arsip terfilter, periode eksplisit, periode kosong, periode terbalik ditolak, berita terhapus diabaikan, guard guest |
 | `tests/Feature/Trend/TrendTest.php` | 10 | Default bulan + tahun berjalan, pembanding sama panjang, perubahan `null` → “baru”, granularitas hari/minggu, filter kategori & isu, top 5 kenaikan isu, periode kosong = 0, soft delete diabaikan, granularitas invalid ditolak, guard guest |
+| `tests/Feature/Clustering/ClusteringTest.php` | 12 | Stopword/punctuation/URL, cluster berita setopik vs tidak, ambang similarity, label maks 3 kata, hanya hasil terakhir, limit 500 (diuji kecil), soft delete diabaikan, jalankan dari halaman admin, validasi periode/ambang, guard guest, halaman publik read-only, empty state |
+| `tests/Feature/PublicMonitorTest.php` | 7 | Beranda publik + angka tanpa berita terhapus, pemantau tanpa login, arsip read-only, detail tanpa data internal, analisis/trend publik, aksi tulis tertutup, pintasan dashboard untuk user login |
+| `tests/Feature/User/UserManagementTest.php` | 26 | Daftar + cari akun, jumlah berita termasuk terhapus, form tambah/ubah, tambah (normalisasi username/email + hash sandi), validasi 8 kasus, duplikat username/email, ubah tanpa/ganti sandi, unik abaikan diri sendiri, larangan ubah peran sendiri, hapus, penjagaan hapus (diri sendiri/berita/clustering), admin 403, guest redirect |
+| `tests/Feature/Seeders/LocalSampleSeederTest.php` | 5 | 3 berita contoh milik admin + media/isu, tidak berjalan di `production`, idempoten saat dijalankan 2×, tidak dipanggil `DatabaseSeeder`, berhenti aman tanpa akun |
+| `tests/Feature/Security/SecurityAuditTest.php` | 11 | Matrix otorisasi guest/admin/superuser, aksi tulis guest tertutup tanpa perubahan data, pemantau read-only tanpa data internal, XSS ter-escape (judul/ringkasan/kategori/nama akun), hash sandi tidak dirender, over-posting diabaikan, URL non-http ditolak, CSV injection, hapus permanen hanya berita ter-soft delete |
 
 ---
 
@@ -390,30 +576,44 @@ php artisan serve                    # jalankan aplikasi
 | 12 Agu 2026 | Revisi Tahap 1 untuk 3 peran (`users.role`, `UserSeeder`, middleware `role`, menu Pengguna) | 27 test lulus, Admin 403 di `/users` |
 | 12 Agu 2026 | Tahap 2: Monitoring Berita (service, form request, CRUD, filter, ekspor CSV, dedup/restore, factory) | **63 test lulus**, smoke test 6 langkah lolos |
 | 12 Agu 2026 | Dibuat `PROGRESS.md` (berkas ini) sebagai daftar status tunggal | — |
-| 12 Agu 2026 | **Refresh desain** mengikuti referensi Prodex: token warna, floating shell, sidebar 2 seksi + pill instansi, topbar baru, komponen `stat-card`/`badge`, refactor seluruh halaman & form | 63 test lulus, CSS 55.95 kB, **7/7 verifikasi visual** lolos, 4 screenshot |
+| 12 Agu 2026 | **Refresh desain** mengikuti referensi Prodex: token warna, floating shell, sidebar 2 seksi + pill instansi, topbar baru, komponen `stat-card`/`badge`, refactor seluruh halaman & form | 63 test lulus, CSS 55.95 kB, **7/7 verifikasi visual** lolos |
 | 12 Agu 2026 | Panel admin dibuat **full screen tanpa gap** (shell `min-h-screen w-full`, sidebar `h-screen` sticky, topbar sticky) | 5/5 verifikasi visual lolos (shell 0,0 1440×900, radius 0) |
 | 12 Agu 2026 | **Sidebar dibuat lebih bold** (menu 600, aktif 700) + weight 700 Instrument Sans di `vite.config.js`; perbaiki test flaky "tanggal melebihi hari ini" (pakai `addDays(2)` karena dijalankan lewat tengah malam) | 63 test lulus |
 | 12 Agu 2026 | **Tahap 2.5:** CRUD Kategori Berita (menu Pengaturan, penjagaan hapus) + palet baru biru `#004AAD` / kuning `#FDB715` | **74 test lulus**, 6/6 verifikasi visual |
 | 12 Agu 2026 | **Tahap 3a:** `NewsStatsService` + dashboard (filter, 4 KPI, grafik tren 12 bulan, **grafik kategori**, top 5 isu/media, 10 terbaru) | **83 test lulus**, 5/5 verifikasi visual |
 | 12 Agu 2026 | **Tahap 3b:** halaman Analisis (peringkat isu/kategori/media 10 teratas, persentase berkoma, klik → arsip terfilter + periode, catatan berita tanpa isu) | **91 test lulus**, 4/4 verifikasi visual |
 | 12 Agu 2026 | **Tahap 4:** Trend Berita (granularitas hari/minggu/bulan, pembanding periode sebelumnya, grafik 2 seri biru/kuning, tabel rincian + badge “baru”, top 5 isu kenaikan) | **101 test lulus**, 5/5 verifikasi visual |
+| 12 Sep 2026 | **Tahap 6:** beranda publik (`/`) sesuai referensi + login “Masuk sebagai Admin atau Superuser” + mode pemantau read-only (`/pemantau`, `/pemantau/berita`, `/pemantau/berita/{id}`, `/pemantau/analisis`, `/pemantau/trend`); animasi CSS tanpa dependency baru | **108 test lulus**, 7/7 verifikasi browser desktop + mobile |
+| 12 Sep 2026 | **Login memakai username**: migrasi `users.username` (unik) + backfill akun lama dari email, `LoginRequest` mencocokkan username case-insensitive, form login tanpa email, seeder/factory/test diperbarui | **110 test lulus** |
+| 12 Sep 2026 | **Tahap 5:** Clustering (stopword Indonesia, TF-IDF + cosine similarity + agglomerative average linkage, ambang 0,10–0,80, maks 500 berita, label 3 kata, “Tidak terkelompok”, simpan hasil terakhir, halaman admin & pemantau read-only) | **122 test lulus**, smoke test HTTP |
+| 12 Sep 2026 | **Tahap 7a:** Kelola Akun Pengguna di `/users` (khusus Superuser) — daftar/cari, tambah, ubah (sandi opsional), hapus, penjagaan peran/relasi data, normalisasi username & email | **148 test lulus (585 asersi)**, smoke HTTP 11/11, build sukses |
+| 12 Sep 2026 | **Tahap 7b:** Data contoh lokal — pengaman `production`, idempotensi berbasis URL, fallback akun/kategori, ringkasan hasil di konsol | **153 test lulus (606 asersi)**, smoke seeder dev: 0 dibuat/3 dilewati, produksi dilewati |
+| 12 Sep 2026 | **Tahap 7c:** audit keamanan (otorisasi, mass assignment, XSS, SQL, CSRF, sesi, CSV injection, data internal) + hardening FormRequest & hapus permanen | **164 test lulus (800 asersi)**, smoke keamanan HTTP 8/8 |
+| 12 Sep 2026 | **Tahap 7d:** `README.md` bahasa Indonesia — instalasi Laragon, konfigurasi `.env`, akun seed, data contoh, perintah harian, testing, rute, checklist produksi, troubleshooting | Perintah dokumentasi diverifikasi (`pest`, `composer test`, `pint`) |
 
 ---
 
 ## Catatan Penting / Risiko
 
 1. **MySQL Laragon dijalankan manual** (bukan service) — nyalakan sebelum `php artisan` apa pun yang menyentuh DB.
-2. `GET /` masih redirect ke `/dashboard` sampai Tahap 6; test `it redirects the root path to the dashboard` harus diperbarui saat itu.
-3. Halaman placeholder: `dashboard`, `analysis`, `trends`, `clustering`, `users`.
-4. Chart.js sudah dimuat (`window.Chart`) tetapi belum dipakai grafik mana pun.
-5. `NewsStatsService` belum ada → **jangan** menulis query agregat baru di luar service itu ketika Tahap 3 dimulai.
+2. `GET /` sekarang beranda publik (`LandingController`), bukan redirect. Test root ada di `AuthenticationTest` dan `PublicMonitorTest`.
+3. Tidak ada halaman placeholder yang tersisa: dashboard, analysis, trends, monitoring, kategori, clustering, dan pengguna sudah berisi.
+4. Chart.js dipakai di dashboard, trend, dan mode pemantau.
+5. **Semua agregasi wajib lewat `NewsStatsService`** — jangan menulis query agregat baru langsung di controller/view.
 6. Sebelum menutup satu tahap, wajib: `vendor\bin\pint` → `vendor\bin\pest` → `npm run build` (bila view/CSS berubah) → smoke test → perbarui berkas ini.
-7. **Aset desain:** `docs/reference/` (gambar acuan Prodex) dan `docs/screenshots/` (hasil implementasi). Perbarui screenshot setiap ada perubahan tampilan besar.
-8. **Data contoh lokal:** 3 berita + media/isu contoh ada di database dev (hasil `LocalSampleSeeder`). Seeder ini **tidak** dipanggil `DatabaseSeeder`; jalankan manual `php artisan db:seed --class=LocalSampleSeeder`. Membersihkan seluruh data: `php artisan migrate:fresh --seed`.
+7. **Referensi desain hanya di `PRD.md`.** Tidak ada aset gambar atau folder evidence di repositori. Verifikasi tampilan cukup lewat test otomatis dan pengecekan browser langsung; **jangan membuat atau menyimpan aset gambar/evidence baru**.
+8. **Data contoh lokal:** 3 berita + media/isu contoh ada di database dev (hasil `LocalSampleSeeder`). Seeder ini **tidak** dipanggil `DatabaseSeeder`, **tidak berjalan bila `APP_ENV=production`**, dan **idempoten** (URL yang sudah ada dilewati). Jalankan manual `php artisan db:seed --class=LocalSampleSeeder`. Membersihkan seluruh data: `php artisan migrate:fresh --seed`.
 9. Komponen desain baru dipakai ulang di tahap berikutnya: `x-stat-card` (KPI), `x-badge` (status/kategori), kelas `.field` / `.btn-primary` / `.table-head`.
 10. **Font di mode dev:** CSS dari Vite dev server **tidak memuat `@font-face`** Instrument Sans (keterbatasan plugin fonts), sehingga browser memakai font sistem saat `npm run dev`; pada `npm run build` font Instrument Sans lengkap (400/500/600/700) dimuat dari `public/build/assets/fonts-*.css`. Bila ingin tipografi dev = produksi, perlu self-host font (belum dikerjakan, menunggu persetujuan).
 11. Test tanggal memakai `now()->addDays(2)` untuk kasus "melebihi hari ini" agar tidak flaky saat test dijalankan lewat tengah malam.
 12. Token `brand-soft` **dihapus**, diganti `gold` (`#FDB715`). Jangan memakai `brand-soft` lagi di view baru.
 13. Halaman Kategori menampilkan error `category` di atas tabel (bukan di dalam form) karena penolakan hapus terjadi di level daftar.
-14. **GSAP, Motion, dan Lenis BELUM terpasang** (keputusan pemilik proyek: dicatat dulu, dipasang pada Tahap 6). Jangan `import`/menambah dependency ini sebelum Tahap 6 dimulai dan disetujui.
+14. **GSAP, Motion, dan Lenis BELUM terpasang.** Tahap 6 memakai animasi CSS (`reveal`, `deco-float`, `pulse-ring`) yang menghormati `prefers-reduced-motion`. Jangan menambah dependency animasi sebelum disetujui pemilik proyek.
 15. Kelola kategori & hapus permanen berita hanya untuk peran berhak; cek ulang middleware saat menambah rute baru.
+16. **Mode pemantau** memakai ulang controller + view admin dengan prop `monitor` dan route default `monitor=true`. Saat menambah halaman admin baru, jangan menautkannya ke area publik tanpa prop tersebut. View read-only tidak boleh memuat tombol tambah/ubah/hapus/ekspor dan tidak menampilkan data internal (mis. nama pengarsip).
+17. `vite.config.js` memakai `optimizedFallbacks: false` pada font Bunny karena paket opsional `fontaine` tidak terpasang; jangan hapus opsi ini tanpa memasang `fontaine`.
+18. **Login memakai `users.username`** (unik, huruf kecil, dicocokkan case-insensitive setelah `trim`). Email tetap ada di tabel untuk data akun, tetapi tidak boleh dipakai untuk autentikasi; jangan mengembalikan input email ke form login. Akun lama di-backfill otomatis oleh migrasi `2026_09_12_000001_add_username_to_users_table`.
+19. **Clustering** hanya menyimpan hasil terakhir: proses baru menghapus `cluster_runs` lama (cascade ke `clusters` dan `cluster_news`). Berita terhapus tidak diproses dan otomatis tidak tampil di relasi cluster. Ambang di-clamp ke 0,10–0,80 dan maksimal 500 berita terbaru per proses. Stopword ada di `app/Support/IndonesianStopwords.php`; jangan memindahkan logika agregasi ke view.
+20. **Kelola akun (Tahap 7a)** memakai `UserService`: username/email selalu disimpan huruf kecil tanpa spasi tepi; sandi di-hash oleh cast `hashed`; hapus akun ditolak bila akun sedang dipakai login, sudah mengarsipkan berita (termasuk terhapus), menjadi pembuat hasil clustering terakhir, atau Superuser terakhir. **Nonaktifkan akun** dari PRD belum punya kolom status — sementara digantikan hapus dengan penjagaan; tunggu keputusan pemilik proyek bila ingin status aktif/nonaktif.
+21. **Keamanan (Tahap 7c):** jangan memakai `{!! !!}` untuk data pengguna; semua input masuk lewat `validated()`. `DELETE /news/{id}/force` hanya untuk berita yang sudah di-soft delete (404 bila masih aktif). FormRequest tulis memeriksa peran sebagai lapisan kedua. Rekomendasi yang belum dikerjakan: header CSP/`X-Frame-Options`/`Referrer-Policy`, throttle `POST /clustering`, dan pengaturan produksi (`APP_DEBUG=false`, HTTPS + cookie `Secure`, `APP_URL`).
+22. **`README.md` adalah panduan operasional** (instalasi, perintah, akun seed, data contoh, produksi, troubleshooting). Setiap menambah/mengubah perintah, variabel `.env`, rute, atau akun seed: perbarui `README.md` bersama `PROGRESS.md`.

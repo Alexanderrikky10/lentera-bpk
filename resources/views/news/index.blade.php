@@ -1,21 +1,38 @@
-<x-layouts.app title="Monitoring Berita" subtitle="Arsip pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat">
-    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
-        <a href="{{ route('news.export', request()->query()) }}" class="btn-secondary">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
-            Ekspor CSV
-        </a>
-        <a href="{{ route('news.create') }}" class="btn-primary">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            Tambah Berita
-        </a>
-    </div>
+@php
+    $monitor = $monitor ?? false;
+@endphp
+
+<x-layouts.app
+    :monitor="$monitor"
+    :title="$monitor ? 'Arsip Pemberitaan' : 'Monitoring Berita'"
+    :subtitle="$monitor
+        ? 'Arsip pemberitaan publik BPK RI Perwakilan Provinsi Kalimantan Barat'
+        : 'Arsip pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat'"
+>
+    @php
+        $indexUrl = $monitor ? route('pemantau.news.index') : route('news.index');
+        $showRoute = $monitor ? 'pemantau.news.show' : 'news.show';
+    @endphp
+
+    @unless ($monitor)
+        <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+            <a href="{{ route('news.export', request()->query()) }}" class="btn-secondary">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                Ekspor CSV
+            </a>
+            <a href="{{ route('news.create') }}" class="btn-primary">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Tambah Berita
+            </a>
+        </div>
+    @endunless
 
     <x-card class="mb-4">
-        <form method="GET" action="{{ route('news.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <form method="GET" action="{{ $indexUrl }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
             <div class="xl:col-span-2">
                 <label for="q" class="label">Cari</label>
                 <input id="q" name="q" type="search" value="{{ $filters['q'] ?? '' }}" placeholder="Judul atau ringkasan" class="field">
@@ -69,7 +86,7 @@
 
             <div class="flex items-end gap-2 md:col-span-2 xl:col-span-5">
                 <button type="submit" class="btn-primary">Terapkan</button>
-                <a href="{{ route('news.index') }}" class="btn-secondary">Reset</a>
+                <a href="{{ $indexUrl }}" class="btn-secondary">Reset</a>
             </div>
         </form>
     </x-card>
@@ -78,7 +95,9 @@
         @if ($news->isEmpty())
             <x-empty-state
                 title="Belum ada berita"
-                description="Tambahkan berita baru atau ubah filter pencarian."
+                :description="$monitor
+                    ? 'Belum ada berita publik yang sesuai filter.'
+                    : 'Tambahkan berita baru atau ubah filter pencarian.'"
             />
         @else
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -96,7 +115,9 @@
                             <th class="table-head px-4 pb-3">Media</th>
                             <th class="table-head px-4 pb-3">Kategori</th>
                             <th class="table-head px-4 pb-3">Isu</th>
-                            <th class="table-head px-4 pb-3 text-right">Aksi</th>
+                            @unless ($monitor)
+                                <th class="table-head px-4 pb-3 text-right">Aksi</th>
+                            @endunless
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
@@ -106,7 +127,7 @@
                                     {{ $item->published_at->format('d/m/Y') }}
                                 </td>
                                 <td class="table-cell">
-                                    <a href="{{ route('news.show', $item) }}" class="font-semibold text-ink hover:text-brand">
+                                    <a href="{{ route($showRoute, $item) }}" class="font-semibold text-ink hover:text-brand">
                                         {{ \Illuminate\Support\Str::limit($item->title, 80) }}
                                     </a>
                                 </td>
@@ -121,14 +142,16 @@
                                         <span class="text-muted-soft">—</span>
                                     @endif
                                 </td>
-                                <td class="table-cell">
-                                    <div class="flex items-center justify-end gap-3">
-                                        <a href="{{ route('news.edit', $item) }}" class="text-[13px] font-medium text-brand hover:text-brand/80">
-                                            Ubah
-                                        </a>
-                                        <x-confirm-delete :action="route('news.destroy', $item)" />
-                                    </div>
-                                </td>
+                                @unless ($monitor)
+                                    <td class="table-cell">
+                                        <div class="flex items-center justify-end gap-3">
+                                            <a href="{{ route('news.edit', $item) }}" class="text-[13px] font-medium text-brand hover:text-brand/80">
+                                                Ubah
+                                            </a>
+                                            <x-confirm-delete :action="route('news.destroy', $item)" />
+                                        </div>
+                                    </td>
+                                @endunless
                             </tr>
                         @endforeach
                     </tbody>

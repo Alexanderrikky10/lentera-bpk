@@ -1,4 +1,4 @@
-@props(['title', 'rows', 'emptyTitle', 'emptyDescription', 'param', 'extra' => []])
+@props(['title', 'rows', 'emptyTitle', 'emptyDescription', 'param', 'extra' => [], 'routeName' => 'news.index'])
 
 @php
     $format = fn (int $value) => number_format($value, 0, ',', '.');
@@ -13,7 +13,7 @@
             @foreach ($rows as $index => $row)
                 <li>
                     <a
-                        href="{{ route('news.index', array_merge($extra, [$param => $row->group_id])) }}"
+                        href="{{ route($routeName, array_merge($extra, [$param => $row->group_id])) }}"
                         class="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-black/[0.03]"
                     >
                         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-[11px] font-bold text-muted">

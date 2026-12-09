@@ -1,16 +1,25 @@
+@php
+    $monitor = $monitor ?? false;
+@endphp
+
 <x-layouts.app
-    title="Dashboard"
-    subtitle="Ringkasan pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat"
+    :monitor="$monitor"
+    :title="$monitor ? 'Pemantauan Pemberitaan' : 'Dashboard'"
+    :subtitle="$monitor
+        ? 'Ringkasan pemberitaan untuk publik — hanya baca, tanpa ubah data'
+        : 'Ringkasan pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat'"
 >
     @php
         $activeFilters = collect($filters)->except('q')->filter()->count();
         $format = fn (int $value) => number_format($value, 0, ',', '.');
         $percent = fn (float $value) => number_format($value, 1, ',', '').'%';
         $chartColors = ['#004AAD', '#FDB715', '#7FA6D9', '#FFD873', '#2F8F5B', '#C9CDD4'];
+        $dashboardUrl = $monitor ? route('pemantau.index') : route('dashboard');
+        $newsShowRoute = $monitor ? 'pemantau.news.show' : 'news.show';
     @endphp
 
     <x-card class="mb-4">
-        <form method="GET" action="{{ route('dashboard') }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <form method="GET" action="{{ $dashboardUrl }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
             <div>
                 <label for="date_from" class="label">Dari tanggal</label>
                 <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}" class="field">
@@ -59,7 +68,7 @@
 
             <div class="flex items-end gap-2">
                 <button type="submit" class="btn-primary">Terapkan</button>
-                <a href="{{ route('dashboard') }}" class="btn-secondary">Reset</a>
+                <a href="{{ $dashboardUrl }}" class="btn-secondary">Reset</a>
             </div>
         </form>
 
@@ -270,7 +279,9 @@
         @if ($latest->isEmpty())
             <x-empty-state
                 title="Belum ada berita"
-                description="Tambahkan berita pada menu Monitoring Berita."
+                :description="$monitor
+                    ? 'Belum ada berita publik yang dapat ditampilkan.'
+                    : 'Tambahkan berita pada menu Monitoring Berita.'"
             />
         @else
             <div class="overflow-x-auto">
@@ -290,7 +301,7 @@
                                     {{ $item->published_at->format('d/m/Y') }}
                                 </td>
                                 <td class="table-cell">
-                                    <a href="{{ route('news.show', $item) }}" class="font-semibold text-ink hover:text-brand">
+                                    <a href="{{ route($newsShowRoute, $item) }}" class="font-semibold text-ink hover:text-brand">
                                         {{ \Illuminate\Support\Str::limit($item->title, 90) }}
                                     </a>
                                 </td>

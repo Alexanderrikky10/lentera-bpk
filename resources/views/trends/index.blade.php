@@ -1,9 +1,21 @@
-<x-layouts.app title="Trend Berita" subtitle="Jumlah berita per periode dan perbandingan dengan periode sebelumnya">
+@php
+    $monitor = $monitor ?? false;
+@endphp
+
+<x-layouts.app
+    :monitor="$monitor"
+    :title="$monitor ? 'Trend Pemberitaan' : 'Trend Berita'"
+    :subtitle="$monitor
+        ? 'Jumlah berita per periode dan pembandingnya — hanya baca'
+        : 'Jumlah berita per periode dan perbandingan dengan periode sebelumnya'"
+>
     @php
         $format = fn (int $value) => number_format($value, 0, ',', '.');
         $signed = fn (float $value) => ($value > 0 ? '+' : '').number_format($value, 1, ',', '').'%';
         $granularityLabel = ['day' => 'Harian', 'week' => 'Mingguan', 'month' => 'Bulanan'];
         $query = request()->query();
+        $trendRoute = $monitor ? 'pemantau.trend' : 'trends.index';
+        $trendUrl = route($trendRoute);
     @endphp
 
     <x-card class="mb-4">
@@ -13,7 +25,7 @@
             <div class="inline-flex rounded-xl border border-black/10 p-1">
                 @foreach ($granularityLabel as $value => $label)
                     <a
-                        href="{{ route('trends.index', array_merge($query, ['granularity' => $value])) }}"
+                        href="{{ route($trendRoute, array_merge($query, ['granularity' => $value])) }}"
                         class="rounded-lg px-3 py-1.5 text-[12.5px] font-semibold {{ $granularity === $value ? 'bg-brand text-white' : 'text-muted hover:bg-black/[0.03]' }}"
                     >
                         {{ $label }}
@@ -22,7 +34,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('trends.index') }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <form method="GET" action="{{ $trendUrl }}" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
             <input type="hidden" name="granularity" value="{{ $granularity }}">
 
             <div class="xl:col-span-2">
@@ -61,7 +73,7 @@
 
             <div class="flex items-end gap-2 md:col-span-2 xl:col-span-6">
                 <button type="submit" class="btn-primary">Terapkan</button>
-                <a href="{{ route('trends.index') }}" class="btn-secondary">Reset</a>
+                <a href="{{ $trendUrl }}" class="btn-secondary">Reset</a>
             </div>
         </form>
 

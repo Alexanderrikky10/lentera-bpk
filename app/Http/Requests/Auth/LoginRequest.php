@@ -29,7 +29,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,8 +42,8 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
+            'username.required' => 'Nama pengguna wajib diisi.',
+            'username.max' => 'Nama pengguna tidak boleh lebih dari 50 karakter.',
             'password.required' => 'Kata sandi wajib diisi.',
         ];
     }
@@ -57,15 +57,28 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $credentials = [
+            'username' => $this->normalizedUsername(),
+            'password' => (string) $this->input('password'),
+        ];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak cocok.',
+                'username' => 'Nama pengguna atau kata sandi tidak cocok.',
             ]);
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * Username disimpan dan dicocokkan dalam huruf kecil tanpa spasi tepi.
+     */
+    protected function normalizedUsername(): string
+    {
+        return Str::lower(trim((string) $this->input('username')));
     }
 
     /**
@@ -84,17 +97,17 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+            'username' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
         ]);
     }
 
     /**
-     * Kunci pembatas percobaan berdasarkan email dan alamat IP.
+     * Kunci pembatas percobaan berdasarkan username dan alamat IP.
      */
     protected function throttleKey(): string
     {
         return Str::transliterate(
-            Str::lower($this->string('email')->toString()).'|'.$this->ip()
+            $this->normalizedUsername().'|'.$this->ip()
         );
     }
 }

@@ -9,15 +9,39 @@ use App\Services\NewsService;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeder sementara untuk verifikasi tampilan (dihapus setelah screenshot).
+ * Seeder contoh data lokal.
+ *
+ * Tidak dipanggil DatabaseSeeder, tidak berjalan pada lingkungan production,
+ * dan aman dijalankan berulang (URL yang sudah ada dilewati).
  */
 class LocalSampleSeeder extends Seeder
 {
+    /**
+     * Lingkungan yang tidak boleh menerima data contoh.
+     *
+     * @var array<int, string>
+     */
+    public const BLOCKED_ENVIRONMENTS = ['production'];
+
     public function run(): void
     {
+        if (app()->environment(self::BLOCKED_ENVIRONMENTS)) {
+            $this->command?->warn('LocalSampleSeeder dilewati: data contoh tidak dibuat pada lingkungan production.');
+
+            return;
+        }
+
+        $admin = User::where('role', Role::Admin->value)->first()
+            ?? User::where('role', Role::Superuser->value)->first();
+
+        if ($admin === null) {
+            $this->command?->warn('LocalSampleSeeder dilewati: jalankan UserSeeder dulu karena butuh akun admin atau superuser.');
+
+            return;
+        }
+
+        $category = Category::first() ?? Category::create(['name' => 'Pemeriksaan Keuangan']);
         $service = app(NewsService::class);
-        $admin = User::where('role', Role::Admin->value)->firstOrFail();
-        $category = Category::firstOrFail();
 
         $rows = [
             [
@@ -46,7 +70,16 @@ class LocalSampleSeeder extends Seeder
             ],
         ];
 
+        $created = 0;
+        $skipped = 0;
+
         foreach ($rows as $row) {
+            if ($service->findByUrl($row['url']) !== null) {
+                $skipped++;
+
+                continue;
+            }
+
             $service->create([
                 'title' => $row['title'],
                 'media_name' => $row['media'],
@@ -56,6 +89,10 @@ class LocalSampleSeeder extends Seeder
                 'url' => $row['url'],
                 'summary' => $row['summary'],
             ], (int) $admin->id);
+
+            $created++;
         }
+
+        $this->command?->info("LocalSampleSeeder: {$created} berita contoh dibuat, {$skipped} dilewati karena URL sudah ada.");
     }
 }

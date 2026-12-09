@@ -49,7 +49,7 @@ Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clu
 
 | Tabel | Kolom |
 | --- | --- |
-| `users` | name, email, password, role (`superuser` / `admin`) |
+| `users` | name, username, email, password, role (`superuser` / `admin`) |
 | `media` | name (unik) |
 | `categories` | name (unik) |
 | `issues` | name (unik) |
@@ -150,7 +150,7 @@ Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kateg
 
 ## Panduan Desain Frontend
 
-**Dense/utilitarian modern**, mengikuti referensi visual **Prodex Admin Dashboard** (`docs/reference/prodex-1.jpg`, `docs/reference/prodex-2.jpg`). Bukti implementasi: `docs/screenshots/`.
+**Dense/utilitarian modern**, mengikuti referensi visual **Prodex Admin Dashboard**. Referensi desain cukup didokumentasikan di PRD ini; tidak ada berkas gambar atau folder evidence yang disimpan di repositori.
 
 **Token warna (Tailwind `@theme`, `resources/css/app.css`):** `canvas #EBEBEE` · `ink #151515` · `muted #5B5A59` · `muted-soft #788B88` · **`brand #004AAD` (biru = warna primary)** · **`gold #FDB715` (kuning = highlight/status)** · `accent #E06542` (bahaya/hapus) · `line #ECECF0`.
 

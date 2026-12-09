@@ -19,6 +19,7 @@ class DashboardController extends Controller
      */
     public function __invoke(NewsFilterRequest $request): View
     {
+        $monitor = (bool) $request->route('monitor', false);
         $filters = $request->filters();
         $summary = $this->newsStats->summary($filters);
         $total = (int) $summary['total'];
@@ -30,6 +31,7 @@ class DashboardController extends Controller
         });
 
         return view('dashboard', array_merge($this->newsService->options(), [
+            'monitor' => $monitor,
             'filters' => $filters,
             'summary' => $summary,
             'monthly' => $this->newsStats->monthlySeries($filters),

@@ -18,6 +18,7 @@ class AnalysisController extends Controller
      */
     public function __invoke(NewsFilterRequest $request): View
     {
+        $monitor = (bool) $request->route('monitor', false);
         $filters = $request->filters();
         $filters['date_from'] ??= now()->startOfYear()->toDateString();
         $filters['date_to'] ??= now()->toDateString();
@@ -34,6 +35,7 @@ class AnalysisController extends Controller
         $issueStats = $withPercentage($this->newsStats->topIssues($filters, 10));
 
         return view('analysis.index', [
+            'monitor' => $monitor,
             'filters' => $filters,
             'total' => $total,
             'issueStats' => $issueStats,

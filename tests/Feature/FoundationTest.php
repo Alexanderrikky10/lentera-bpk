@@ -15,8 +15,8 @@ it('seeds one superuser and one admin account plus the default categories', func
     expect(User::count())->toBe(2)
         ->and(User::where('role', Role::Superuser->value)->count())->toBe(1)
         ->and(User::where('role', Role::Admin->value)->count())->toBe(1)
-        ->and(User::where('email', env('SUPERUSER_EMAIL', 'superuser@lentera.test'))->first()?->isSuperuser())->toBeTrue()
-        ->and(User::where('email', env('ADMIN_EMAIL', 'admin@lentera.test'))->first()?->isAdmin())->toBeTrue()
+        ->and(User::where('username', env('SUPERUSER_USERNAME', 'superuser'))->first()?->isSuperuser())->toBeTrue()
+        ->and(User::where('username', env('ADMIN_USERNAME', 'admin'))->first()?->isAdmin())->toBeTrue()
         ->and(Category::count())->toBe(5)
         ->and(Category::pluck('name')->all())->toContain('Pemeriksaan Keuangan', 'PDTT', 'Lainnya');
 });

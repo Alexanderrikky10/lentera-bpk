@@ -20,9 +20,11 @@ class NewsController extends Controller
      */
     public function index(NewsFilterRequest $request): View
     {
+        $monitor = (bool) $request->route('monitor', false);
         $filters = $request->filters();
 
         return view('news.index', array_merge($this->newsService->options(), [
+            'monitor' => $monitor,
             'news' => $this->newsService->paginate($filters),
             'filters' => $filters,
         ]));
@@ -50,9 +52,16 @@ class NewsController extends Controller
 
     public function show(News $news): View
     {
-        $news->load(['media', 'category', 'issue', 'creator']);
+        $monitor = (bool) request()->route('monitor', false);
+        $relations = ['media', 'category', 'issue'];
 
-        return view('news.show', ['news' => $news]);
+        if (! $monitor) {
+            $relations[] = 'creator';
+        }
+
+        $news->load($relations);
+
+        return view('news.show', ['monitor' => $monitor, 'news' => $news]);
     }
 
     public function edit(News $news): View
@@ -99,10 +108,12 @@ class NewsController extends Controller
     }
 
     /**
-     * Hapus permanen, khusus Superuser.
+     * Hapus permanen, khusus Superuser, hanya untuk berita yang sudah di-soft delete.
      */
     public function forceDestroy(News $news): RedirectResponse
     {
+        abort_unless($news->trashed(), 404);
+
         $this->newsService->forceDelete($news);
 
         return redirect()

@@ -17,12 +17,14 @@ class UserSeeder extends Seeder
             [
                 'role' => Role::Superuser,
                 'name' => (string) env('SUPERUSER_NAME', 'Superuser'),
+                'username' => strtolower((string) env('SUPERUSER_USERNAME', 'superuser')),
                 'email' => (string) env('SUPERUSER_EMAIL', 'superuser@lentera.test'),
                 'password' => (string) env('SUPERUSER_PASSWORD', 'password'),
             ],
             [
                 'role' => Role::Admin,
                 'name' => (string) env('ADMIN_NAME', 'Administrator'),
+                'username' => strtolower((string) env('ADMIN_USERNAME', 'admin')),
                 'email' => (string) env('ADMIN_EMAIL', 'admin@lentera.test'),
                 'password' => (string) env('ADMIN_PASSWORD', 'password'),
             ],
@@ -30,9 +32,10 @@ class UserSeeder extends Seeder
 
         foreach ($accounts as $account) {
             User::firstOrCreate(
-                ['email' => $account['email']],
+                ['username' => $account['username']],
                 [
                     'name' => $account['name'],
+                    'email' => $account['email'],
                     'password' => $account['password'],
                     'role' => $account['role'],
                 ],

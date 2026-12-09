@@ -3,12 +3,26 @@
 use App\Http\Controllers\AnalysisController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ClusteringController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\TrendController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/dashboard');
+// Beranda publik (sebelum login) dengan ringkasan arsip.
+Route::get('/', LandingController::class)->name('landing');
+
+// Mode pemantau publik: baca-saja, tanpa login, tanpa aksi tulis & ekspor.
+Route::prefix('pemantau')->name('pemantau.')->group(function () {
+    Route::get('/', DashboardController::class)->defaults('monitor', true)->name('index');
+    Route::get('/berita', [NewsController::class, 'index'])->defaults('monitor', true)->name('news.index');
+    Route::get('/berita/{news}', [NewsController::class, 'show'])->defaults('monitor', true)->name('news.show');
+    Route::get('/analisis', AnalysisController::class)->defaults('monitor', true)->name('analysis');
+    Route::get('/trend', TrendController::class)->defaults('monitor', true)->name('trend');
+    Route::get('/clustering', [ClusteringController::class, 'index'])->defaults('monitor', true)->name('clustering');
+});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -44,9 +58,16 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/analysis', AnalysisController::class)->name('analysis.index');
     Route::get('/trends', TrendController::class)->name('trends.index');
-    Route::view('/clustering', 'clustering.index')->name('clustering.index');
 
-    Route::view('/users', 'users.index')
-        ->middleware('role:superuser')
-        ->name('users.index');
+    Route::get('/clustering', [ClusteringController::class, 'index'])
+        ->middleware('role:superuser,admin')
+        ->name('clustering.index');
+
+    Route::post('/clustering', [ClusteringController::class, 'store'])
+        ->middleware('role:superuser,admin')
+        ->name('clustering.run');
+
+    Route::resource('/users', UserController::class)
+        ->except(['show'])
+        ->middleware('role:superuser');
 });

@@ -14,22 +14,40 @@ it('renders the login screen', function () {
     $this->get('/login')
         ->assertOk()
         ->assertSee('LENTERA')
-        ->assertSee('Masuk');
+        ->assertSee('Masuk')
+        ->assertSee('Username');
 });
 
-it('redirects the root path to the dashboard', function () {
-    $this->get('/')->assertRedirect('/dashboard');
+it('renders the public landing page at the root path', function () {
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('LENTERA')
+        ->assertSee('Lensa Tren dan Analisis Pemberitaan')
+        ->assertSee('BPK RI Perwakilan Provinsi Kalimantan Barat')
+        ->assertSee('Masuk sebagai Admin atau Superuser')
+        ->assertDontSee('Backend belum terhubung');
 });
 
-it('authenticates an admin with valid credentials', function () {
+it('authenticates an admin with a valid username', function () {
     $user = User::factory()->create(['password' => 'rahasia-123']);
 
     $response = $this->post('/login', [
-        'email' => $user->email,
+        'username' => $user->username,
         'password' => 'rahasia-123',
     ]);
 
     $response->assertRedirect(route('dashboard'));
+    $this->assertAuthenticatedAs($user);
+});
+
+it('matches the username case-insensitively and trims spaces', function () {
+    $user = User::factory()->create(['password' => 'rahasia-123']);
+
+    $this->post('/login', [
+        'username' => '  '.strtoupper($user->username).'  ',
+        'password' => 'rahasia-123',
+    ])->assertRedirect(route('dashboard'));
+
     $this->assertAuthenticatedAs($user);
 });
 
@@ -38,20 +56,34 @@ it('rejects invalid credentials', function () {
 
     $this->from('/login')
         ->post('/login', [
-            'email' => $user->email,
+            'username' => $user->username,
             'password' => 'kata-sandi-salah',
         ])
         ->assertRedirect('/login')
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasErrors('username');
 
     $this->assertGuest();
 });
 
-it('requires an email and a password', function () {
+it('does not authenticate with an email address', function () {
+    $user = User::factory()->create(['password' => 'rahasia-123']);
+
+    $this->from('/login')
+        ->post('/login', [
+            'username' => $user->email,
+            'password' => 'rahasia-123',
+        ])
+        ->assertRedirect('/login')
+        ->assertSessionHasErrors('username');
+
+    $this->assertGuest();
+});
+
+it('requires a username and a password', function () {
     $this->from('/login')
         ->post('/login', [])
         ->assertRedirect('/login')
-        ->assertSessionHasErrors(['email', 'password']);
+        ->assertSessionHasErrors(['username', 'password']);
 });
 
 it('throttles login after five failed attempts per minute', function () {
@@ -59,15 +91,15 @@ it('throttles login after five failed attempts per minute', function () {
 
     foreach (range(1, 5) as $attempt) {
         $this->from('/login')
-            ->post('/login', ['email' => $user->email, 'password' => 'salah'])
-            ->assertSessionHasErrors('email');
+            ->post('/login', ['username' => $user->username, 'password' => 'salah'])
+            ->assertSessionHasErrors('username');
     }
 
     $this->from('/login')
-        ->post('/login', ['email' => $user->email, 'password' => 'salah'])
-        ->assertSessionHasErrors('email');
+        ->post('/login', ['username' => $user->username, 'password' => 'salah'])
+        ->assertSessionHasErrors('username');
 
-    expect(session('errors')->first('email'))
+    expect(session('errors')->first('username'))
         ->toContain('Terlalu banyak percobaan masuk');
 
     $this->assertGuest();
@@ -77,7 +109,7 @@ it('authenticates a superuser with valid credentials', function () {
     $superuser = User::factory()->superuser()->create(['password' => 'rahasia-123']);
 
     $this->post('/login', [
-        'email' => $superuser->email,
+        'username' => $superuser->username,
         'password' => 'rahasia-123',
     ])->assertRedirect(route('dashboard'));
 
