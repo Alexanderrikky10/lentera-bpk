@@ -1,56 +1,70 @@
+<div align="center">
+
 # LENTERA
 
-**Lensa Tren dan Analisis Pemberitaan** — aplikasi arsip, analisis, tren, dan clustering pemberitaan untuk **BPK RI Perwakilan Provinsi Kalimantan Barat**. Dibangun dengan Laravel 13, Tailwind CSS 4, Alpine.js, dan Chart.js.
+**Lensa Tren dan Analisis Pemberitaan**
 
-| Dokumen | Isi |
-| --- | --- |
-| `README.md` | Cara memasang, menjalankan, dan merawat aplikasi |
-| `PRD.md` | Spesifikasi produk, aturan data, panduan desain, dan tahapan |
-| `PROGRESS.md` | Status pekerjaan, keputusan yang disepakati, bukti test, dan catatan risiko |
-| `AGENTS.md` / `CLAUDE.md` | Panduan bawaan untuk agen pengkode (Laravel Boost tidak dipasang sesuai keputusan proyek) |
+Arsip, analisis, tren, dan clustering pemberitaan<br>
+**BPK RI Perwakilan Provinsi Kalimantan Barat**
 
-## Fitur Utama
+[![Laravel](https://img.shields.io/badge/Laravel-13.45-FF2D20?style=flat-square&logo=laravel&logoColor=white)](https://laravel.com)
+[![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![Pest](https://img.shields.io/badge/Tests-186_passed-2E7D32?style=flat-square)](https://pestphp.com)
+[![Status](https://img.shields.io/badge/Status-Selesai-004AAD?style=flat-square)](PROGRESS.md)
 
-- **Monitoring Berita** — arsip pemberitaan dengan pencarian, filter tanggal/media/kategori/isu, tambah/ubah/hapus (soft delete) + pemulihan, halaman **Berita Terhapus** untuk pulihkan/hapus permanen, deduplikasi URL (SHA-256), dan ekspor CSV yang aman dari formula injection.
-- **Dashboard** — KPI, grafik tren 12 bulan, grafik kategori, top 5 isu & media, serta 10 berita terbaru; semua angka mengikuti filter.
-- **Analisis** — peringkat isu, kategori, dan media pada periode terpilih; klik baris membuka arsip terfilter beserta periode.
-- **Trend Berita** — granularitas harian/mingguan/bulanan, pembanding periode sebelumnya, dan 5 isu dengan kenaikan terbesar.
-- **Clustering** — TF-IDF + cosine similarity + agglomerative average linkage (PHP murni, tanpa Python/API eksternal), label 3 kata, hasil terakhir disimpan.
-- **Kelola Kategori & Pengguna** — kategori untuk Superuser/Admin; akun hanya untuk Superuser, termasuk penonaktifan akun (login & sesi langsung dicabut).
-- **Halaman publik & mode pemantau** — beranda (angka arsip + **5 berita terbaru**), arsip, analisis, trend, dan clustering read-only tanpa login.
-- **Animasi publik** — GSAP + Motion + Lenis (smooth scroll & reveal) hanya di beranda, login, dan mode pemantau; otomatis dimatikan saat `prefers-reduced-motion`.
+[Spesifikasi Produk](PRD.md) · [Status Pekerjaan](PROGRESS.md) · [Panduan Pengembangan](AGENTS.md)
 
-## Peran & Hak Akses
+</div>
+
+> [!NOTE]
+> Aplikasi internal untuk memantau pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat. Login memakai **username** (bukan email) dan tidak ada registrasi mandiri — akun dibuat oleh Superuser.
+
+## Daftar Isi
+
+- [Sorotan](#sorotan)
+- [Peran dan Akses](#peran-dan-akses)
+- [Mulai Cepat](#mulai-cepat)
+- [Perintah Harian](#perintah-harian)
+- [Teknologi](#teknologi)
+- [Keamanan](#keamanan)
+- [Checklist Produksi](#checklist-produksi)
+- [Dokumentasi](#dokumentasi)
+
+## Sorotan
+
+| | Fitur | Ringkasan |
+| :---: | --- | --- |
+| 📰 | **Monitoring Berita** | CRUD arsip, filter tanggal/media/kategori/isu, soft delete + halaman **Berita Terhapus**, deduplikasi URL (SHA-256), dan ekspor CSV yang aman dari formula injection. |
+| 📊 | **Dashboard** | KPI, tren 12 bulan, distribusi kategori, top 5 isu & media, serta 10 berita terbaru — semuanya mengikuti filter. |
+| 🏆 | **Analisis** | Peringkat isu, kategori, dan media beserta persentase; klik baris membuka arsip terfilter. |
+| 📈 | **Trend Berita** | Harian/mingguan/bulanan, pembanding periode sebelumnya, dan 5 isu dengan kenaikan terbesar. |
+| 🧠 | **Clustering** | TF-IDF + cosine similarity + agglomerative average linkage; label 3 kata; maksimal 500 berita; hasil terakhir disimpan. |
+| 🌐 | **Publik & Pemantau** | Beranda dengan 5 berita terbaru serta arsip, analisis, trend, dan clustering **read-only tanpa login**. |
+| 👥 | **Akun & Peran** | Superuser mengelola akun, menonaktifkan akun (login & sesi langsung dicabut), serta menghapus permanen berita. |
+| 🔐 | **Keamanan** | CSRF, rate limit login, otorisasi peran, escape Blade, header keamanan + CSP, dan throttle clustering. |
+
+## Peran dan Akses
 
 | Peran | Login | Hak akses |
-| --- | --- | --- |
-| **Superuser** | Ya | Semua hak Admin + kelola akun (`/users`, termasuk **nonaktifkan/aktifkan**) + hapus permanen berita yang sudah di-soft delete |
-| **Admin** | Ya | Dashboard, Monitoring Berita (CRUD, pulihkan, ekspor CSV), Analisis, Trend, Clustering, kelola kategori |
-| **Pemantau** | Tidak | Halaman publik read-only: beranda, arsip, analisis, trend, clustering. Tanpa aksi tulis/ekspor dan tanpa berita terhapus |
+| :--- | :---: | --- |
+| 🟦 **Superuser** | ✅ | Semua hak Admin + kelola akun (`/users`, termasuk aktif/nonaktif) + hapus permanen berita yang sudah di-soft delete |
+| 🟨 **Admin** | ✅ | Dashboard, Monitoring Berita, Analisis, Trend Berita, Clustering, dan kelola kategori |
+| ⚪ **Pemantau** | — | Halaman publik read-only: beranda, arsip berita, analisis, trend, dan clustering |
 
-- Login **satu halaman** memakai **username** (bukan email), dibatasi **5 percobaan per menit** per username + IP.
-- Tidak ada registrasi mandiri; akun dibuat lewat seeder atau halaman **Pengguna** oleh Superuser.
-- Otorisasi diperiksa di server (middleware peran + FormRequest), bukan sekadar menyembunyikan tombol.
+Login memakai satu halaman (`/login`) dengan **username**, dibatasi **5 percobaan per menit** per username + IP. Otorisasi diperiksa di server (middleware peran + FormRequest), bukan sekadar menyembunyikan tombol.
 
-## Teknologi
+## Mulai Cepat
 
-| Lapisan | Versi / Catatan |
-| --- | --- |
-| PHP | 8.3.8 (minimal `^8.3`) |
-| Laravel | 13.45.0 |
-| Basis data | MySQL 8.0.30 (Laragon); test memakai SQLite in-memory |
-| Frontend | Blade, Vite 8, Tailwind CSS 4, Alpine.js 3.15, Chart.js 4.5, GSAP 3.15, Motion 15, Lenis 1.3 |
-| Test | Pest 4 — **186 test / 899 asersi** (per 12 September 2026) |
-| Zona waktu / locale | `Asia/Pontianak` / `id` |
+### Prasyarat
 
-## Prasyarat
+- PHP **8.3+** dengan ekstensi standar Laravel (`pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`)
+- Composer **2**
+- Node.js **20+** dan npm
+- MySQL **8** (Laragon di Windows) atau MySQL/MariaDB kompatibel
 
-- PHP **8.3+** dengan ekstensi standar Laravel (`pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`).
-- Composer 2.
-- Node.js 20+ dan npm.
-- MySQL 8 (Laragon di Windows) atau MySQL/MariaDB lain yang kompatibel.
-
-Periksa cepat:
+Pastikan semuanya tersedia:
 
 ```powershell
 php -v
@@ -59,13 +73,9 @@ node -v
 npm -v
 ```
 
----
+### 1) Siapkan database
 
-## Instalasi Lokal (Windows + Laragon)
-
-### 1. Jalankan MySQL
-
-Di Laragon, klik **Start All** (MySQL 8.0.30). Bila MySQL dijalankan manual dari terminal:
+Di Laragon klik **Start All**. Jika MySQL dijalankan manual:
 
 ```powershell
 Start-Process 'C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin\mysqld.exe' `
@@ -73,38 +83,24 @@ Start-Process 'C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin\mysqld.exe' `
   -WindowStyle Hidden
 ```
 
-Buat database (sekali saja):
+Buat database (sekali saja; gunakan terminal Laragon atau path penuh `mysql.exe`):
 
-```powershell
-mysql -u root -e "CREATE DATABASE IF NOT EXISTS lentera CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```sql
+CREATE DATABASE lentera CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 2. Siapkan aplikasi
+### 2) Pasang aplikasi
 
 ```powershell
 composer install
 copy .env.example .env
 php artisan key:generate
-```
-
-Sesuaikan koneksi database di `.env` (default Laragon `root` tanpa password):
-
-```dotenv
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=lentera
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-Jalankan migrasi + akun awal + kategori (2 akun, 5 kategori):
-
-```powershell
 php artisan migrate --seed --force
 ```
 
-### 3. Build aset & jalankan
+> **Linux/macOS:** ganti `copy` dengan `cp` dan gunakan `./vendor/bin/...` untuk perintah vendor.
+
+### 3) Build aset & jalankan
 
 ```powershell
 npm install
@@ -114,40 +110,36 @@ php artisan serve
 
 Buka **http://localhost:8000**.
 
-Untuk pengembangan dengan hot reload, jalankan dua terminal:
+> [!TIP]
+> Untuk pengembangan dengan hot reload, jalankan `php artisan serve` dan `npm run dev` di dua terminal — atau satu perintah `composer run dev`.
 
-```powershell
-php artisan serve   # terminal 1
-npm run dev         # terminal 2
-```
+<details>
+<summary><strong>⚙️ Konfigurasi <code>.env</code> penting</strong></summary>
 
-Alternatif satu perintah (server + Vite + queue listener): `composer run dev`.
-
-> Catatan font: Instrument Sans (400/500/600/700) di-self-host di `resources/fonts`, sehingga tipografi mode dev dan produksi sama. Jika aset tampak tidak termuat setelah `npm run dev` dihentikan, hapus file `public/hot` atau jalankan `npm run build`.
-
-## Konfigurasi `.env` Penting
-
-| Variabel | Nilai untuk proyek ini | Keterangan |
+| Variabel | Nilai | Keterangan |
 | --- | --- | --- |
 | `APP_NAME` | `LENTERA` | Nama aplikasi |
-| `APP_ENV` | `local` (dev) / `production` (server) | Menentukan perilaku aplikasi |
+| `APP_ENV` | `local` / `production` | Lingkungan aplikasi |
 | `APP_DEBUG` | `true` (dev) / **`false` (produksi)** | Jangan pernah `true` di produksi |
-| `APP_URL` | `http://localhost:8000` | Harus sesuai URL sebenarnya |
+| `APP_URL` | `http://localhost:8000` | Sesuaikan dengan URL sebenarnya |
 | `APP_TIMEZONE` | `Asia/Pontianak` | Zona waktu tampilan & tanggal |
 | `APP_LOCALE` | `id` | Bahasa antarmuka |
-| `DB_*` | `mysql` / `lentera` | Koneksi basis data |
+| `DB_CONNECTION` / `DB_DATABASE` | `mysql` / `lentera` | Koneksi basis data |
 | `SESSION_DRIVER` | `database` | Sesi disimpan di tabel `sessions` |
 | `CACHE_STORE` | `database` | Cache berbasis tabel `cache` |
 | `SUPERUSER_*` / `ADMIN_*` | lihat tabel akun | Dipakai `UserSeeder` saat pertama kali |
 
-Setelah mengubah `.env` pada server yang memakai cache konfigurasi, jalankan:
+Setelah mengubah `.env` pada server yang memakai cache konfigurasi:
 
 ```powershell
 php artisan config:clear
 php artisan optimize
 ```
 
-## Akun Awal (Seeder)
+</details>
+
+<details>
+<summary><strong>👤 Akun awal & data contoh</strong></summary>
 
 `php artisan migrate --seed --force` membuat akun berikut (nilai bisa diubah lewat `.env` sebelum seed):
 
@@ -156,21 +148,21 @@ php artisan optimize
 | Superuser | `superuser` | `superuser@lentera.test` | `password` |
 | Admin | `admin` | `admin@lentera.test` | `password` |
 
-- Login memakai **username**; email hanya data akun dan tidak bisa dipakai untuk masuk.
-- **Ganti kata sandi default** sebelum aplikasi dipakai produksi (menu **Pengguna** → Ubah, atau ubah `SUPERUSER_PASSWORD`/`ADMIN_PASSWORD` **sebelum** seed pertama).
-- `UserSeeder` memakai `firstOrCreate`, sehingga menjalankan ulang seeder tidak menimpa akun yang sudah ada.
+> [!WARNING]
+> Ganti kata sandi default sebelum produksi — melalui menu **Pengguna → Ubah**, atau ubah `SUPERUSER_PASSWORD`/`ADMIN_PASSWORD` **sebelum** seed pertama. `UserSeeder` memakai `firstOrCreate` sehingga seed ulang tidak menimpa akun yang ada.
 
-## Data Contoh (Hanya Lokal)
-
-`DatabaseSeeder` hanya membuat akun awal + kategori. Data contoh 3 berita terpisah:
+**Data contoh (hanya lokal):**
 
 ```powershell
 php artisan db:seed --class=LocalSampleSeeder --force
 ```
 
-- **Tidak berjalan di produksi**: bila `APP_ENV=production`, seeder berhenti dengan pesan dan tidak membuat data.
-- **Idempoten**: URL yang sudah ada dilewati, jadi aman dijalankan berulang.
-- Membersihkan seluruh data (akun + kategori dibuat ulang): `php artisan migrate:fresh --seed` — **menghapus semua data**, hanya untuk lokal.
+- Tidak dipanggil `DatabaseSeeder`; hanya berjalan manual.
+- Otomatis dilewati bila `APP_ENV=production`.
+- **Idempoten** — URL yang sudah ada tidak diduplikasi.
+- `php artisan migrate:fresh --seed` menghapus seluruh data dan membuat ulang akun + kategori.
+
+</details>
 
 ## Perintah Harian
 
@@ -190,109 +182,112 @@ php artisan db:seed --class=LocalSampleSeeder --force
 | Cache produksi | `php artisan optimize` |
 | Konsol interaktif | `php artisan tinker` |
 
-## Testing & Kualitas Kode
+## Teknologi
 
-- Pest 4 dengan database **SQLite in-memory** (`phpunit.xml`), sehingga test tidak menyentuh MySQL dan tidak membutuhkan manifest Vite (`Tests\TestCase::withoutVite()`).
-- Query wajib portabel MySQL/SQLite — jangan memakai fungsi SQL khusus salah satu database.
-- Status terakhir (12 September 2026): **186 test / 899 asersi lulus**, Pint PASS.
-- Cakupan: autentikasi & peran, CRUD berita/kategori/pengguna, status akun, halaman berita terhapus, filter & agregasi, trend, clustering, halaman publik/pemantau, seeder, header keamanan, dan audit keamanan.
+| Lapisan | Teknologi |
+| --- | --- |
+| Backend | PHP 8.3.8 · Laravel 13.45.0 |
+| Basis data | MySQL 8.0.30 (Laragon); test memakai SQLite in-memory |
+| Frontend | Blade · Vite 8 · Tailwind CSS 4 · Alpine.js 3.15 · Chart.js 4.5 |
+| Animasi publik | GSAP 3.15 · Motion 15 · Lenis 1.3 (hanya beranda, login, pemantau) |
+| Test | Pest 4 — **186 test / 899 asersi** |
+| Zona waktu / locale | `Asia/Pontianak` / `id` |
+| Pola arsitektur | Controller → Service → Model; semua agregasi lewat `NewsStatsService` |
 
-```powershell
-vendor\bin\pint
-vendor\bin\pest
-```
+Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resources/fonts`). Halaman publik memakai `resources/js/public-motion.js`; panel admin memakai `resources/js/app.js` saja.
 
-## Struktur Direktori Penting
+## Keamanan
+
+- **Login** dibatasi 5 percobaan/menit; pesan gagal tidak membedakan username salah atau sandi salah.
+- **Akun nonaktif** tidak bisa login dan sesi yang sedang berjalan langsung dicabut pada request berikutnya.
+- **CSRF** aktif di semua form tulis; output Blade di-escape; URL berita hanya `http`/`https`.
+- **Otorisasi** diperiksa di server (middleware peran + FormRequest); Admin tidak bisa membuka area Superuser.
+- **Ekspor CSV** aman dari formula injection (`= + - @ TAB CR`).
+- **Hapus permanen** hanya untuk berita yang sudah di-soft delete dan hanya Superuser.
+- **Header keamanan** global: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP, dan HSTS saat HTTPS.
+- **Throttle clustering** 5 percobaan/menit untuk mencegah beban CPU berulang.
+
+> [!NOTE]
+> CSP masih mengizinkan `'unsafe-inline'`/`'unsafe-eval'` karena Alpine.js dan konfigurasi Chart.js ditulis inline. Peningkatan opsional: CSP berbasis nonce.
+
+## Checklist Produksi
+
+- [ ] `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`
+- [ ] HTTPS aktif + `SESSION_SECURE_COOKIE=true`
+- [ ] Ganti `SUPERUSER_PASSWORD` dan `ADMIN_PASSWORD` **sebelum** seed pertama, atau lewat menu **Pengguna**
+- [ ] `php artisan migrate --force`
+- [ ] `npm ci` lalu `npm run build`; arahkan document root web server ke folder `public/`
+- [ ] `php artisan optimize`
+- [ ] Jangan jalankan `LocalSampleSeeder` (otomatis diblokir di production)
+- [ ] Backup rutin database `lentera` dan folder `storage/`
+- [ ] Pastikan `storage/` dan `bootstrap/cache/` dapat ditulis web server
+- [ ] HSTS aktif otomatis saat request HTTPS
+
+> [!IMPORTANT]
+> Jangan commit `.env` atau kredensial. File `.env`, `vendor/`, `node_modules/`, dan `public/build` sudah di-ignore.
+
+<details>
+<summary><strong>🩺 Troubleshooting</strong></summary>
+
+| Gejala | Penyebab & solusi |
+| --- | --- |
+| `SQLSTATE[HY000] [2002]` / koneksi ditolak | MySQL belum berjalan — **Start All** di Laragon atau jalankan `mysqld.exe` manual |
+| `Vite manifest not found` | Aset belum dibuild — `npm run build` (atau jalankan `npm run dev`) |
+| Aset/CSS hilang setelah `npm run dev` dihentikan | File `public/hot` masih ada — hapus file tersebut atau jalankan `npm run build` |
+| Perubahan `.env` tidak terbaca | Cache konfigurasi — `php artisan config:clear` |
+| Login gagal padahal akun ada | Login memakai **username**, bukan email; pastikan akun berstatus **Aktif** |
+| Data contoh tidak muncul | Jalankan `php artisan db:seed --class=LocalSampleSeeder --force`; pastikan `APP_ENV` bukan `production` |
+| Test gagal karena config cache | `composer test` sudah menjalankan `config:clear`; manual: `php artisan config:clear` |
+
+</details>
+
+<details>
+<summary><strong>🗂️ Struktur proyek</strong></summary>
 
 ```text
 app/
 ├─ Http/
-│  ├─ Controllers/        # Dashboard, News, Analysis, Trend, Clustering, Category, User, Landing, Auth
-│  ├─ Middleware/         # EnsureUserHasRole (alias "role")
-│  └─ Requests/           # Validasi form & filter (News, Category, User, Clustering, Trend, Auth)
-├─ Models/                # User, News, Media, Category, Issue, ClusterRun, Cluster, ClusterNews
-├─ Services/              # NewsService, NewsStatsService, ClusteringService, CategoryService, UserService
-├─ Support/               # IndonesianStopwords (clustering)
-└─ Enums/Role.php         # superuser | admin
+│  ├─ Controllers/      # Dashboard, News, Analysis, Trend, Clustering,
+│  │                    # Category, User, Landing, Auth
+│  ├─ Middleware/       # Role, status akun aktif, header keamanan
+│  └─ Requests/         # Validasi form & filter
+├─ Models/              # User, News, Media, Category, Issue, ClusterRun, Cluster, ClusterNews
+├─ Services/            # NewsService, NewsStatsService, ClusteringService,
+│                       # CategoryService, UserService
+├─ Support/             # IndonesianStopwords (clustering)
+└─ Enums/Role.php       # superuser | admin
+
 database/
-├─ migrations/            # skema + users.username
-├─ seeders/               # DatabaseSeeder (akun+kategori), LocalSampleSeeder (contoh lokal)
+├─ migrations/          # skema + users.username + users.is_active
+├─ seeders/             # DatabaseSeeder (akun+kategori), LocalSampleSeeder
 └─ factories/
-resources/views/          # Blade: admin, pemantau (layouts.monitor), auth, landing
-tests/Feature/            # Pest: Auth, News, Category, Dashboard, Analysis, Trend, Clustering, PublicMonitor, User, Seeders, Security
+
+resources/
+├─ css/app.css          # Tailwind 4 + token warna + font self-host + Lenis
+├─ fonts/               # Instrument Sans (400/500/600/700)
+├─ js/app.js            # Alpine + Chart.js (admin)
+├─ js/public-motion.js  # GSAP + Motion + Lenis (publik)
+└─ views/               # Blade admin, pemantau, auth, landing
+
+tests/Feature/          # Auth, News, Category, Dashboard, Analysis, Trend,
+                        # Clustering, PublicMonitor, User, Seeders, Security
 ```
 
----
+</details>
 
-## Rute Penting
+## Dokumentasi
 
-| Rute | Akses | Keterangan |
-| --- | --- | --- |
-| `GET /` | Publik | Beranda + ringkasan angka arsip |
-| `GET /pemantau` · `/pemantau/berita` · `/pemantau/analisis` · `/pemantau/trend` · `/pemantau/clustering` | Publik | Mode pemantau read-only |
-| `GET/POST /login` · `POST /logout` | Publik / login | Login username + rate limit |
-| `GET /dashboard` | Superuser, Admin | Dashboard + filter |
-| `/news` (resource) · `GET /news/export` · `GET /news/trash` · `POST /news/{id}/restore` | Superuser, Admin | Monitoring Berita, ekspor CSV, dan halaman berita terhapus |
-| `DELETE /news/{id}/force` | **Superuser** | Hapus permanen dari halaman Berita Terhapus (hanya berita yang sudah di-soft delete) |
-| `GET /analysis` · `GET /trends` | Superuser, Admin | Analisis & Trend |
-| `GET/POST /clustering` | Superuser, Admin | Lihat & jalankan clustering |
-| `/categories` (resource) | Superuser, Admin | Kelola kategori |
-| `/users` (resource) · `PATCH /users/{id}/status` | **Superuser** | Kelola akun & nonaktifkan/aktifkan akun |
-
-Rute internal selalu memakai middleware `auth`; aksi tulis memakai `role:superuser,admin`, sedangkan area Pengguna dan hapus permanen memakai `role:superuser`.
-
-## Catatan Produksi
-
-Checklist sebelum aplikasi dipakai:
-
-1. **`.env` produksi**
-   - `APP_ENV=production`
-   - `APP_DEBUG=false`
-   - `APP_URL=https://domain-anda`
-   - `LOG_LEVEL=warning` (opsional)
-   - Kredensial database produksi
-2. **HTTPS & cookie**: aktifkan HTTPS, lalu set `SESSION_SECURE_COOKIE=true`. `SESSION_HTTP_ONLY` default `true`, `SESSION_SAME_SITE` default `lax`.
-3. **Akun awal**: ubah `SUPERUSER_PASSWORD` dan `ADMIN_PASSWORD` **sebelum** seed pertama, atau ganti kata sandi lewat menu **Pengguna** setelah login.
-4. **Migrasi**: `php artisan migrate --force` (tanpa `--seed` bila akun sudah ada).
-5. **Aset**: `npm ci` lalu `npm run build` di server; arahkan document root web server ke folder `public/`.
-6. **Optimasi**: `php artisan optimize` (config/route/view cache). Setelah mengubah `.env`, jalankan `php artisan config:clear` lalu `php artisan optimize`.
-7. **Data contoh**: **jangan** jalankan `LocalSampleSeeder`; seeder sudah menolak berjalan saat `APP_ENV=production`.
-8. **Backup**: jadwalkan dump database `lentera` dan folder `storage/` secara rutin.
-9. **Hak akses file**: `storage/` dan `bootstrap/cache/` harus dapat ditulis proses web server.
-
-Catatan keamanan (hasil audit Tahap 7c):
-
-- Login dibatasi 5 percobaan/menit; pesan gagal tidak membedakan username salah atau sandi salah.
-- Akun yang dinonaktifkan tidak bisa login dan sesi yang sedang berjalan langsung dicabut pada request berikutnya.
-- CSRF aktif di semua form tulis; output Blade di-escape; ekspor CSV aman dari formula injection.
-- Hapus permanen hanya untuk berita yang sudah di-soft delete dan hanya Superuser.
-- Header keamanan global: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP, dan HSTS saat HTTPS.
-- `POST /clustering` dibatasi 5 percobaan/menit per akun + IP.
-- CSP masih mengizinkan `'unsafe-inline'`/`'unsafe-eval'` karena Alpine dan skrip Chart ditulis inline; CSP berbasis nonce adalah peningkatan opsional.
-
-## Troubleshooting
-
-| Gejala | Penyebab & solusi |
+| Berkas | Isi |
 | --- | --- |
-| `SQLSTATE[HY000] [2002]` / koneksi ditolak | MySQL belum berjalan — Start All di Laragon atau jalankan `mysqld.exe` manual (lihat langkah 1) |
-| `Vite manifest not found` | Aset belum dibuild — `npm run build` (atau jalankan `npm run dev`) |
-| Perubahan `.env` tidak terbaca | Cache konfigurasi — `php artisan config:clear` |
-| Login gagal padahal akun ada | Login memakai **username**, bukan email; pastikan akun berstatus **Aktif** (Superuser dapat mengaktifkan kembali dari menu Pengguna) |
-| Font berbeda saat `npm run dev` | Font sudah self-host (tidak butuh build khusus); jika aset hilang setelah dev server berhenti, hapus `public/hot` atau jalankan `npm run build` |
-| Aset/CSS hilang setelah `npm run dev` dihentikan | File `public/hot` masih ada — hapus file tersebut atau jalankan `npm run build` |
-| Test gagal karena config cache | `composer test` sudah menjalankan `config:clear`; manual: `php artisan config:clear` |
-| Data contoh tidak muncul | Jalankan `php artisan db:seed --class=LocalSampleSeeder --force` dan pastikan `APP_ENV` bukan `production` |
+| [`PRD.md`](PRD.md) | Spesifikasi produk, aturan data, panduan desain, dan tahapan |
+| [`PROGRESS.md`](PROGRESS.md) | Status pekerjaan, keputusan, bukti test, dan catatan risiko |
+| [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Panduan pengembangan (Laravel Boost tidak dipasang sesuai keputusan proyek) |
 
-## Catatan Pengembangan
-
-- Alur arsitektur: **Controller → Service → Model**, validasi lewat Form Request; teks antarmuka berbahasa Indonesia, nama kode/tabel berbahasa Inggris.
-- Semua agregasi statistik wajib lewat `NewsStatsService` — jangan menulis query agregat baru di controller/view.
-- Font Instrument Sans di-self-host di `resources/fonts` (jangan menambah font eksternal tanpa memperbarui CSP `font-src`).
-- Animasi publik memakai `resources/js/public-motion.js` (GSAP/Motion/Lenis) dan hanya dimuat di layout beranda, login, serta pemantau; jangan mengimpor di `app.js`.
-- Laravel Boost sengaja **tidak** dipasang sesuai keputusan proyek (tanpa package tambahan di luar PRD), sehingga `AGENTS.md`/`CLAUDE.md` masih berisi panduan bawaan.
-- Sebelum menutup satu tahap: `vendor\bin\pint` → `vendor\bin\pest` → `npm run build` (bila view/CSS berubah) → smoke test → perbarui `PROGRESS.md`.
-- Referensi desain, aturan data, dan daftar fitur lengkap ada di `PRD.md`.
+**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun) dan hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis). Test terakhir **186 passed (899 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
 
 ---
 
-Aplikasi internal **BPK RI Perwakilan Provinsi Kalimantan Barat**.
+<div align="center">
+<sub>Dibuat untuk <strong>BPK RI Perwakilan Provinsi Kalimantan Barat</strong> · LENTERA</sub>
+</div>
+
