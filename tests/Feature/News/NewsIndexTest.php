@@ -91,12 +91,12 @@ it('hides soft deleted news from the archive', function () {
     $admin = User::factory()->create();
 
     News::factory()->create(['title' => 'Berita Aktif']);
-    $trashed = News::factory()->create(['title' => 'Berita Terhapus']);
+    $trashed = News::factory()->create(['title' => 'Berita Sampah Tersembunyi']);
     $trashed->delete();
 
     $response = $this->actingAs($admin)->get('/news');
 
-    $response->assertSee('Berita Aktif')->assertDontSee('Berita Terhapus');
+    $response->assertSee('Berita Aktif')->assertDontSee('Berita Sampah Tersembunyi');
 
     expect($response->viewData('news')->total())->toBe(1);
 });

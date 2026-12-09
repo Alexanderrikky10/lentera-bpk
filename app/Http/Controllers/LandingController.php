@@ -18,6 +18,7 @@ class LandingController extends Controller
     {
         return view('landing', [
             'summary' => $this->newsStats->summary(),
+            'latest' => $this->newsStats->latestNews([], 5),
         ]);
     }
 }

@@ -14,7 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="LENTERA — Lensa Tren dan Analisis Pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat.">
     <title>LENTERA — Lensa Tren dan Analisis Pemberitaan</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js'])
 </head>
 <body class="min-h-screen bg-[#04357f] text-white antialiased">
     <div class="landing-bg relative flex min-h-screen flex-col overflow-hidden">
@@ -66,10 +66,10 @@
 
         <main class="relative z-10 flex flex-1 items-center justify-center px-4 pb-10 pt-2 sm:px-6">
             <div class="w-full max-w-[580px]">
-                <div class="reveal relative overflow-hidden rounded-[2rem] border border-white/20 bg-white/[0.08] px-6 py-9 text-center shadow-[0_35px_90px_-30px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:px-10 sm:py-11">
+                <div data-motion-hero class="relative overflow-hidden rounded-[2rem] border border-white/20 bg-white/[0.08] px-6 py-9 text-center shadow-[0_35px_90px_-30px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:px-10 sm:py-11">
                     <span aria-hidden="true" class="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/60 to-transparent"></span>
 
-                    <div class="relative mx-auto flex h-20 w-20 items-center justify-center">
+                    <div data-motion-item class="relative mx-auto flex h-20 w-20 items-center justify-center">
                         <span aria-hidden="true" class="pulse-ring absolute inset-0 rounded-full border border-gold/60"></span>
                         <span class="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/35 bg-white/10 text-white shadow-inner">
                             <svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
@@ -78,13 +78,13 @@
                         </span>
                     </div>
 
-                    <h1 class="mt-6 text-[2.75rem] font-bold leading-none tracking-[0.16em] text-white sm:text-6xl">LENTERA</h1>
+                    <h1 data-motion-item class="mt-6 text-[2.75rem] font-bold leading-none tracking-[0.16em] text-white sm:text-6xl">LENTERA</h1>
                     <span aria-hidden="true" class="mx-auto mt-4 block h-1.5 w-16 rounded-full bg-gold"></span>
 
-                    <p class="mt-5 text-lg font-semibold leading-snug text-white sm:text-xl">Lensa Tren dan Analisis Pemberitaan</p>
-                    <p class="mt-2 text-[12.5px] font-medium tracking-wide text-white/65 sm:text-[13px]">BPK RI Perwakilan Provinsi Kalimantan Barat</p>
+                    <p data-motion-item class="mt-5 text-lg font-semibold leading-snug text-white sm:text-xl">Lensa Tren dan Analisis Pemberitaan</p>
+                    <p data-motion-item class="mt-2 text-[12.5px] font-medium tracking-wide text-white/65 sm:text-[13px]">BPK RI Perwakilan Provinsi Kalimantan Barat</p>
 
-                    <div class="mt-7 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.05] py-3">
+                    <div data-motion-item class="mt-7 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 bg-white/[0.05] py-3">
                         @foreach ($stats as $stat)
                             <div class="px-2">
                                 <p class="text-lg font-bold leading-tight text-white sm:text-xl">{{ $stat['value'] }}</p>
@@ -93,7 +93,7 @@
                         @endforeach
                     </div>
 
-                    <div class="mt-7 space-y-3">
+                    <div data-motion-item class="mt-7 space-y-3">
                         <a
                             href="{{ route('pemantau.index') }}"
                             class="group flex w-full items-center justify-center gap-3 rounded-full bg-gold px-6 py-4 text-[14px] font-bold uppercase tracking-[0.14em] text-[#3a2c00] shadow-lg shadow-black/25 transition duration-200 hover:-translate-y-0.5 hover:bg-[#ffc73f] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#04357f]"
@@ -136,13 +136,46 @@
                 </div>
 
 
-                <nav class="reveal reveal-delay-2 mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-white/60" aria-label="Tautan publik">
+                <nav data-motion-reveal class="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-white/60" aria-label="Tautan publik">
                     <a href="{{ route('pemantau.news.index') }}" class="transition hover:text-white">Monitoring</a>
                     <span aria-hidden="true" class="text-white/25">·</span>
                     <a href="{{ route('pemantau.analysis') }}" class="transition hover:text-white">Analisis</a>
                     <span aria-hidden="true" class="text-white/25">·</span>
                     <a href="{{ route('pemantau.trend') }}" class="transition hover:text-white">Saluran Pemantauan</a>
                 </nav>
+
+                @if ($latest->isNotEmpty())
+                    <section data-motion-reveal class="mt-7 rounded-2xl border border-white/15 bg-white/[0.06] p-4 text-left backdrop-blur-sm sm:p-5" aria-labelledby="latest-news-heading">
+                        <div class="mb-3 flex items-center justify-between gap-3">
+                            <h2 id="latest-news-heading" class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-white/55">
+                                Berita Terbaru
+                            </h2>
+                            <a href="{{ route('pemantau.news.index') }}" class="text-[11.5px] font-medium text-white/65 transition hover:text-white">
+                                Lihat arsip
+                            </a>
+                        </div>
+
+                        <ul class="divide-y divide-white/10">
+                            @foreach ($latest as $item)
+                                <li class="py-2.5 first:pt-0 last:pb-0">
+                                    <a href="{{ route('pemantau.news.show', $item) }}" class="group flex items-start gap-3">
+                                        <span class="mt-0.5 shrink-0 text-[10.5px] font-semibold text-white/45">
+                                            {{ $item->published_at?->format('d/m/Y') }}
+                                        </span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="line-clamp-2 block text-[12.5px] font-semibold leading-snug text-white/90 transition group-hover:text-gold">
+                                                {{ $item->title }}
+                                            </span>
+                                            <span class="mt-0.5 block truncate text-[10.5px] text-white/45">
+                                                {{ $item->media?->name }} · {{ $item->category?->name }}
+                                            </span>
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
             </div>
         </main>
 

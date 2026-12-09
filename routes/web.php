@@ -34,10 +34,15 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
-    // Monitoring Berita. Ekspor didaftarkan SEBELUM resource agar tidak tertangkap /news/{news}.
+    // Monitoring Berita. Ekspor & daftar terhapus didaftarkan SEBELUM resource
+    // agar tidak tertangkap /news/{news}.
     Route::get('/news/export', [NewsController::class, 'export'])
         ->middleware('role:superuser,admin')
         ->name('news.export');
+
+    Route::get('/news/trash', [NewsController::class, 'trash'])
+        ->middleware('role:superuser,admin')
+        ->name('news.trash');
 
     Route::post('/news/{news}/restore', [NewsController::class, 'restore'])
         ->withTrashed()
@@ -64,10 +69,14 @@ Route::middleware('auth')->group(function () {
         ->name('clustering.index');
 
     Route::post('/clustering', [ClusteringController::class, 'store'])
-        ->middleware('role:superuser,admin')
+        ->middleware(['role:superuser,admin', 'throttle:5,1'])
         ->name('clustering.run');
 
     Route::resource('/users', UserController::class)
         ->except(['show'])
         ->middleware('role:superuser');
+
+    Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])
+        ->middleware('role:superuser')
+        ->name('users.status');
 });

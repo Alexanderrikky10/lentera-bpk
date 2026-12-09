@@ -3,6 +3,39 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/* Font self-host: dipakai sama di mode dev maupun hasil build. */
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/instrument-sans-400.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('../fonts/instrument-sans-500.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/instrument-sans-600.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Instrument Sans';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/instrument-sans-700.woff2') format('woff2');
+}
+
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -87,18 +120,6 @@
     }
 }
 
-@keyframes lentera-reveal {
-    from {
-        opacity: 0;
-        transform: translate3d(0, 18px, 0);
-    }
-
-    to {
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-    }
-}
-
 @keyframes lentera-pulse-ring {
     0%,
     100% {
@@ -120,22 +141,6 @@
     animation: lentera-float 16s ease-in-out infinite;
 }
 
-.reveal {
-    animation: lentera-reveal 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.reveal-delay-1 {
-    animation-delay: 0.12s;
-}
-
-.reveal-delay-2 {
-    animation-delay: 0.22s;
-}
-
-.reveal-delay-3 {
-    animation-delay: 0.34s;
-}
-
 .pulse-ring {
     animation: lentera-pulse-ring 4.5s ease-in-out infinite;
 }
@@ -143,9 +148,35 @@
 @media (prefers-reduced-motion: reduce) {
     .deco-float,
     .deco-float-slow,
-    .reveal,
     .pulse-ring {
         animation: none !important;
     }
 }
+
+/* Lenis smooth scroll (hanya diinisialisasi pada halaman publik). */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+    pointer-events: none;
+}
+
+.motion-ready [data-motion-reveal] {
+    will-change: transform;
+}
+
 

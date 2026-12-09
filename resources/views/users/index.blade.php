@@ -37,6 +37,7 @@
                             <th class="table-head px-4 pb-3">Nama &amp; Username</th>
                             <th class="table-head px-4 pb-3">Email</th>
                             <th class="table-head px-4 pb-3">Peran</th>
+                            <th class="table-head px-4 pb-3">Status</th>
                             <th class="table-head px-4 pb-3">Berita Diarsipkan</th>
                             <th class="table-head px-4 pb-3 text-right">Aksi</th>
                         </tr>
@@ -55,6 +56,11 @@
                                     </x-badge>
                                 </td>
                                 <td class="table-cell">
+                                    <x-badge :tone="$account->is_active ? 'mint' : 'peach'">
+                                        {{ $account->is_active ? 'Aktif' : 'Nonaktif' }}
+                                    </x-badge>
+                                </td>
+                                <td class="table-cell">
                                     <x-badge :tone="$account->news_count > 0 ? 'gold' : 'neutral'">
                                         {{ $account->news_count }} berita
                                     </x-badge>
@@ -68,6 +74,18 @@
                                         @if ($account->is(auth()->user()))
                                             <span class="text-[12px] text-muted-soft">Akun Anda</span>
                                         @else
+                                            <form method="POST" action="{{ route('users.status', $account) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="is_active" value="{{ $account->is_active ? 0 : 1 }}">
+                                                <button
+                                                    type="submit"
+                                                    class="text-[13px] font-medium {{ $account->is_active ? 'text-accent hover:text-accent/80' : 'text-brand hover:text-brand/80' }}"
+                                                >
+                                                    {{ $account->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                </button>
+                                            </form>
+
                                             <x-confirm-delete
                                                 :action="route('users.destroy', $account)"
                                                 title="Hapus akun ini?"

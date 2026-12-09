@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\User\UserRequest;
+use App\Http\Requests\User\UserStatusRequest;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +55,20 @@ class UserController extends Controller
         return redirect()
             ->route('users.index')
             ->with('status', 'Akun berhasil diperbarui.');
+    }
+
+    /**
+     * Aktifkan atau nonaktifkan akun.
+     */
+    public function updateStatus(UserStatusRequest $request, User $user): RedirectResponse
+    {
+        $active = $request->boolean('is_active');
+
+        $this->userService->setActive($user, $request->user(), $active);
+
+        return redirect()
+            ->route('users.index')
+            ->with('status', $active ? 'Akun berhasil diaktifkan.' : 'Akun berhasil dinonaktifkan.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

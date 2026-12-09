@@ -114,7 +114,7 @@ it('only lets a superuser delete permanently', function () {
 
     $this->actingAs(User::factory()->superuser()->create())
         ->delete(route('news.force-destroy', $news->id))
-        ->assertRedirect(route('news.index'));
+        ->assertRedirect(route('news.trash'));
 
     expect(News::withTrashed()->count())->toBe(0);
 });

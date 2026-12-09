@@ -70,6 +70,21 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (! Auth::user()->is_active) {
+            Auth::logout();
+
+            // Jangan invalidate(): data sesi (URL sebelumnya) dibutuhkan agar
+            // pesan kesalahan bisa ditampilkan kembali di halaman login.
+            $this->session()->regenerate();
+            $this->session()->regenerateToken();
+
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'username' => 'Akun ini sedang dinonaktifkan. Hubungi Superuser.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

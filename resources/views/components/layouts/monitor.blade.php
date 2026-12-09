@@ -17,7 +17,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $title ? $title.' — '.config('app.name') : config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js'])
 </head>
 <body class="min-h-screen bg-[#f4f7fc] text-ink antialiased">
     <div class="flex min-h-screen flex-col">
@@ -75,7 +75,7 @@
 
         <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
             <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-                <div class="min-w-0">
+                <div data-motion-reveal class="min-w-0">
                     <p class="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-brand/70">Pemantauan Publik</p>
                     <h1 class="mt-1 truncate text-2xl font-bold tracking-tight text-ink">{{ $title }}</h1>
 
@@ -89,7 +89,7 @@
                 </div>
             </div>
 
-            <div class="mb-5 flex items-start gap-2 rounded-xl border border-brand/15 bg-brand/[0.04] px-3.5 py-2.5 text-[12px] leading-relaxed text-brand">
+            <div data-motion-reveal class="mb-5 flex items-start gap-2 rounded-xl border border-brand/15 bg-brand/[0.04] px-3.5 py-2.5 text-[12px] leading-relaxed text-brand">
                 <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.7" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
                 </svg>

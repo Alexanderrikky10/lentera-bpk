@@ -214,3 +214,20 @@ it('shows an empty state publicly when no run exists', function () {
         ->assertOk()
         ->assertSee('Belum ada hasil clustering');
 });
+
+it('throttles clustering runs to prevent repeated heavy jobs', function () {
+    $admin = User::factory()->create();
+    $period = clusterPeriod();
+
+    foreach (range(1, 5) as $attempt) {
+        $this->actingAs($admin)
+            ->post('/clustering', $period)
+            ->assertRedirect();
+    }
+
+    $this->actingAs($admin)
+        ->post('/clustering', $period)
+        ->assertStatus(429);
+
+    expect(ClusterRun::count())->toBe(1);
+});

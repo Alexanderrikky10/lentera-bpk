@@ -15,6 +15,28 @@ it('shows public totals on the landing page and ignores deleted news', function 
         ->assertViewHas('summary', fn (array $summary) => $summary['total'] === 3);
 });
 
+it('shows the five latest active news on the landing page', function () {
+    foreach (range(1, 6) as $index) {
+        News::factory()->create([
+            'title' => 'Berita Terbaru '.$index,
+            'published_at' => now()->subDays($index)->toDateString(),
+        ]);
+    }
+
+    News::factory()->create(['title' => 'Berita Terhapus Landing'])->delete();
+
+    $latest = News::query()->orderByDesc('published_at')->orderByDesc('id')->firstOrFail();
+
+    $this->get('/')
+        ->assertOk()
+        ->assertSee('Berita Terbaru')
+        ->assertSee('Berita Terbaru 1')
+        ->assertSee('Berita Terbaru 5')
+        ->assertDontSee('Berita Terbaru 6')
+        ->assertDontSee('Berita Terhapus Landing')
+        ->assertSee(route('pemantau.news.show', $latest), false);
+});
+
 it('opens the read-only monitor dashboard without login', function () {
     News::factory()->create();
 

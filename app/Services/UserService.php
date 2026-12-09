@@ -47,6 +47,7 @@ class UserService
             'email' => Str::lower(trim((string) $data['email'])),
             'password' => (string) $data['password'],
             'role' => Role::from((string) $data['role']),
+            'is_active' => true,
         ]);
     }
 
@@ -68,6 +69,12 @@ class UserService
         if ($role !== Role::Superuser && $this->isLastSuperuser($user)) {
             throw ValidationException::withMessages([
                 'user' => 'Akun Superuser terakhir tidak dapat diturunkan menjadi Admin.',
+            ]);
+        }
+
+        if ($role !== Role::Superuser && $this->isLastActiveSuperuser($user)) {
+            throw ValidationException::withMessages([
+                'user' => 'Superuser aktif terakhir tidak dapat diturunkan menjadi Admin.',
             ]);
         }
 
@@ -118,7 +125,35 @@ class UserService
             ]);
         }
 
+        if ($this->isLastActiveSuperuser($user)) {
+            throw ValidationException::withMessages([
+                'user' => 'Akun Superuser aktif terakhir tidak bisa dihapus.',
+            ]);
+        }
+
         $user->delete();
+    }
+
+    /**
+     * Aktifkan atau nonaktifkan akun.
+     */
+    public function setActive(User $user, User $actor, bool $active): User
+    {
+        if ($user->is($actor)) {
+            throw ValidationException::withMessages([
+                'user' => 'Anda tidak dapat mengubah status akun yang sedang Anda gunakan.',
+            ]);
+        }
+
+        if (! $active && $this->isLastActiveSuperuser($user)) {
+            throw ValidationException::withMessages([
+                'user' => 'Akun Superuser aktif terakhir tidak bisa dinonaktifkan.',
+            ]);
+        }
+
+        $user->update(['is_active' => $active]);
+
+        return $user;
     }
 
     /**
@@ -128,5 +163,15 @@ class UserService
     {
         return $user->role === Role::Superuser
             && User::where('role', Role::Superuser->value)->count() <= 1;
+    }
+
+    /**
+     * Apakah akun aktif ini satu-satunya Superuser aktif?
+     */
+    protected function isLastActiveSuperuser(User $user): bool
+    {
+        return $user->is_active
+            && $user->role === Role::Superuser
+            && User::where('role', Role::Superuser->value)->where('is_active', true)->count() <= 1;
     }
 }

@@ -30,6 +30,19 @@ class NewsController extends Controller
         ]));
     }
 
+    /**
+     * Daftar berita terhapus (soft delete) untuk dipulihkan atau dihapus permanen.
+     */
+    public function trash(NewsFilterRequest $request): View
+    {
+        $filters = $request->filters();
+
+        return view('news.trash', [
+            'news' => $this->newsService->trashedPaginate($filters),
+            'filters' => $filters,
+        ]);
+    }
+
     public function create(): View
     {
         return view('news.create', $this->newsService->options());
@@ -117,7 +130,7 @@ class NewsController extends Controller
         $this->newsService->forceDelete($news);
 
         return redirect()
-            ->route('news.index')
+            ->route('news.trash')
             ->with('status', 'Berita dihapus permanen.');
     }
 

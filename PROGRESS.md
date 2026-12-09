@@ -4,10 +4,10 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 September 2026 (Tahap 7d — README)
-**Test terakhir:** `164 passed (800 assertions)` — `composer test` (setara `vendor\bin\pest`)
-**Smoke test terakhir:** keamanan HTTP (Tahap 7c) + perintah README diverifikasi (`composer test`, `vendor\bin\pest`, `vendor\bin\pint`)
-**Status:** seluruh tahap PRD 0–7 selesai; pengembangan lanjutan menunggu persetujuan
+**Terakhir diperbarui:** 12 September 2026 (Tahap 9a–9c — Header Keamanan, Font, Motion)
+**Test terakhir:** `186 passed (899 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** header keamanan, font self-host, dan `public-motion` (hanya halaman publik) — 9/9 pemeriksaan
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c selesai
 
 ---
 
@@ -29,6 +29,12 @@
 | 7c | **Cek keamanan:** matrix otorisasi, mass assignment, XSS, CSRF, sesi, CSV injection, data internal + hardening | ✅ **Selesai** | 11 test keamanan + smoke HTTP |
 | 7d | **README** bahasa Indonesia: instalasi, konfigurasi, akun, data contoh, perintah, produksi, troubleshooting | ✅ **Selesai** | `README.md` ditulis ulang + `composer test` diverifikasi |
 | 7 | **Tahap 7 (7a–7d)** | ✅ **Selesai** | 164 test (800 asersi) + audit keamanan + README |
+| 8a | **5 berita terbaru di beranda publik** (`NewsStatsService::latestNews`) | ✅ **Selesai** | 1 test baru + smoke landing |
+| 8b | **Halaman Berita Terhapus**: daftar `onlyTrashed`, cari, pulihkan, hapus permanen (Superuser) | ✅ **Selesai** | 7 test baru + smoke alur penuh |
+| 8c | **Nonaktifkan akun**: `users.is_active`, toggle di `/users`, login ditolak, sesi dicabut | ✅ **Selesai** | 12 test baru + smoke 11/11 |
+| 9a | **Header keamanan + throttle clustering** | ✅ **Selesai** | 2 test baru + smoke header |
+| 9b | **Self-host font Instrument Sans** | ✅ **Selesai** | 4 `@font-face` di build |
+| 9c | **GSAP + Motion + Lenis** (halaman publik saja) | ✅ **Selesai** | bundle `public-motion` + smoke |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
 
@@ -502,13 +508,143 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
-## Pengembangan Lanjutan (menunggu persetujuan)
+## Tahap 8a — Berita Terbaru di Beranda Publik ✅
 
-- **GSAP + Motion + Lenis** untuk halaman publik & mode pemantau (PRD Tahap 6) — belum dipasang; saat ini memakai animasi CSS yang menghormati `prefers-reduced-motion`.
-- **Header keamanan** CSP / `X-Frame-Options` / `Referrer-Policy`.
-- **Throttle `POST /clustering`** untuk mencegah beban CPU berulang.
-- **Self-host font** agar tipografi mode dev sama dengan produksi.
-- **Status aktif/nonaktif akun** (kolom baru + blokir login) bila “nonaktifkan akun” pada PRD ingin diterapkan harfiah.
+**Kebutuhan PRD:** halaman depan publik menampilkan cuplikan **5 berita terbaru** selain angka arsip.
+
+- [x] `LandingController` mengirim `latest` dari `NewsStatsService::latestNews([], 5)` (berita terhapus otomatis tidak ikut)
+- [x] Kartu **“Berita Terbaru”** di bawah tombol aksi beranda: tanggal, judul (maks 2 baris), media · kategori, tautan ke detail publik `/pemantau/berita/{id}`, dan tautan “Lihat arsip”
+- [x] Tetap memakai gaya beranda yang ada (kaca transparan, aksen kuning) dan tetap responsif
+- [x] Test baru: hanya 5 berita terbaru yang tampil, berita ke-6 tidak tampil, berita terhapus tidak tampil, tautan detail publik benar
+
+**Berkas:** `app/Http/Controllers/LandingController.php`, `resources/views/landing.blade.php`, `tests/Feature/PublicMonitorTest.php`
+
+---
+
+## Tahap 8b — Halaman Berita Terhapus ✅
+
+**Kebutuhan PRD:** Superuser dapat memulihkan dan **menghapus permanen** berita yang sudah di-soft delete, sedangkan Admin dapat memulihkan.
+
+- [x] Rute **`GET /news/trash`** (`news.trash`, `role:superuser,admin`) didaftarkan **sebelum** `Route::resource('/news')` agar tidak tertangkap `/news/{news}`
+- [x] `NewsService::trashedQuery()` + `trashedPaginate()`: hanya `onlyTrashed`, pencarian judul/ringkasan (`q`), urut `deleted_at` terbaru, **20 baris/halaman** + paginasi membawa query string
+- [x] Halaman **Berita Terhapus**: kolom judul + tanggal publikasi, media, kategori, waktu dihapus; tombol **Pulihkan** untuk Superuser & Admin
+- [x] Tombol **Hapus permanen** (modal konfirmasi) **hanya dirender untuk Superuser**; server tetap memeriksa `role:superuser`
+- [x] Setelah hapus permanen, pengguna dikembalikan ke halaman Berita Terhapus dengan notifikasi; restore tetap menuju detail berita
+- [x] Tautan **“Berita Terhapus”** ditambahkan pada toolbar Monitoring Berita (bukan di mode pemantau)
+- [x] Empty state, pencarian, dan paginasi tersedia
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Controller | `app/Http/Controllers/NewsController.php` (`trash()`, redirect `forceDestroy()`) |
+| Service | `app/Services/NewsService.php` (`trashedQuery`, `trashedPaginate`) |
+| View | `resources/views/news/trash.blade.php`, `resources/views/news/index.blade.php` |
+| Rute | `routes/web.php` (`news.trash`) |
+| Test | `tests/Feature/News/NewsTrashTest.php` (7 test), `NewsCrudTest`, `SecurityAuditTest`, `NewsIndexTest` diperbarui |
+
+**Bukti**
+
+- `vendor\bin\pest` → **172 passed (834 assertions)**; Pint PASS; `npm run build` sukses (CSS 56.07 kB)
+- `php artisan route:list --name=news` → `news/trash` berada **di atas** `news/{news}`
+- Smoke HTTP nyata (MySQL, 9/9): beranda menampilkan “Berita Terbaru” + 3 tautan (maks 5) · tambah berita uji · soft delete · **trash Superuser** menampilkan tombol Hapus permanen, **trash Admin** tidak · pulihkan → detail · hapus lagi → **hapus permanen** sukses · item hilang dari trash · data dev kembali `news=3 media=3 issues=3 users=2`
+
+**Catatan**
+
+- Menghapus permanen hanya bisa untuk berita yang sudah di-soft delete (404 bila masih aktif) — sesuai PRD & hardening Tahap 7c.
+- Media/isu yang dibuat saat berita uji tetap ada (perilaku normal `firstOrCreate`); smoke memakai nama media/isu yang sudah ada agar data dev tidak berubah.
+
+---
+
+## Tahap 8c — Nonaktifkan Akun ✅
+
+**Kebutuhan PRD:** Superuser dapat “tambah, ubah, **nonaktifkan** akun Superuser/Admin”.
+
+- [x] Migrasi `users.is_active` (boolean, default `true`) + cast + state factory `inactive()`
+- [x] Halaman **Pengguna** menampilkan badge **Aktif/Nonaktif** dan tombol **Nonaktifkan/Aktifkan** (hanya untuk akun lain; akun sendiri menampilkan “Akun Anda”)
+- [x] Rute **`PATCH /users/{user}/status`** (`users.status`, `role:superuser`) + `UserStatusRequest` (validasi boolean, otorisasi Superuser)
+- [x] Penjagaan: tidak bisa mengubah status akun sendiri; Superuser aktif terakhir tidak bisa dinonaktifkan/diturunkan/dihapus
+- [x] Login akun nonaktif ditolak dengan pesan jelas; akun aktif tetap bisa masuk
+- [x] Middleware **`EnsureUserIsActive`** dipasang pada grup `web`: sesi akun yang dinonaktifkan langsung dicabut pada request berikutnya (termasuk cookie “remember me”), lalu diarahkan ke `/login`
+- [x] Akun baru selalu dibuat aktif
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Migrasi/Model | `2026_09_12_000002_add_is_active_to_users_table.php`, `app/Models/User.php` |
+| Middleware | `app/Http/Middleware/EnsureUserIsActive.php`, `bootstrap/app.php` |
+| Login | `app/Http/Requests/Auth/LoginRequest.php` |
+| Service/Validasi | `app/Services/UserService.php` (`setActive`, penjagaan), `app/Http/Requests/User/UserStatusRequest.php` |
+| Controller/Rute | `app/Http/Controllers/UserController.php` (`updateStatus`), `routes/web.php` |
+| View | `resources/views/users/index.blade.php` |
+| Test | `tests/Feature/User/UserStatusTest.php` (12 test) |
+
+**Bukti**
+
+- `vendor\bin\pest` → **184 passed (876 assertions)**; Pint PASS; `npm run build` sukses (CSS 56.26 kB)
+- `php artisan migrate --force` → kolom `is_active` ditambahkan pada DB dev
+- Smoke HTTP nyata (11/11): tambah akun uji · badge Aktif + tombol Nonaktifkan · nonaktifkan sukses · badge Nonaktif + tombol Aktifkan · **login akun nonaktif ditolak** dengan pesan di `/login` · dashboard ditolak · aktifkan kembali → login sukses · nonaktifkan saat sesi berjalan → **sesi dicabut** ke `/login` · akun uji dihapus · data dev kembali `users=2, nonaktif=0`
+- Perbaikan saat smoke: semula pesan login nonaktif hilang karena sesi di-`invalidate()` sebelum error di-flash; diperbaiki dengan `session()->regenerate()` + `regenerateToken()` agar URL sebelumnya tetap tersimpan.
+
+**Catatan**
+
+- Status hanya dapat diubah Superuser; Admin tidak melihat tombol dan tetap mendapat **403** bila memanggil rute langsung.
+- Menonaktifkan akun tidak menghapus data arsip; akun bisa diaktifkan kembali.
+
+---
+
+## Tahap 9a — Header Keamanan & Throttle Clustering ✅
+
+- [x] Middleware global `AddSecurityHeaders`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`
+- [x] `Strict-Transport-Security` hanya dikirim pada request HTTPS
+- [x] CSP: `default-src 'self'`, `base-uri 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, font/img self+data; `'unsafe-inline'`/`'unsafe-eval'` untuk Alpine & skrip Chart inline; origin Vite dev hanya di `local`
+- [x] `POST /clustering` dibatasi **5 percobaan/menit** per akun+IP (`throttle:5,1`) untuk mencegah beban CPU berulang
+
+**Berkas:** `app/Http/Middleware/AddSecurityHeaders.php`, `bootstrap/app.php`, `routes/web.php`, `tests/Feature/Security/SecurityAuditTest.php`, `tests/Feature/Clustering/ClusteringTest.php`
+
+**Bukti:** `vendor\bin\pest` → **186 passed (899 assertions)**; smoke HTTP: `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, CSP lengkap pada `/`; test ke-6 `POST /clustering` → **429**
+
+---
+
+## Tahap 9b — Self-Host Font Instrument Sans ✅
+
+- [x] 4 file `woff2` (400/500/600/700) disalin ke `resources/fonts/`
+- [x] `@font-face` ditulis di `resources/css/app.css` dengan `font-display: swap`
+- [x] Plugin font Bunny dihapus dari `vite.config.js`; tipografi dev = produksi
+- [x] Build menyalin font ke `public/build/assets` dan mencatatnya di manifest
+
+**Bukti:** `npm run build` → 4 `@font-face`, 4 file `instrument-sans-*.woff2` (16.8–17.4 kB); smoke: CSS ber-hash dimuat pada beranda
+
+---
+
+## Tahap 9c — GSAP + Motion + Lenis ✅
+
+- [x] Dependency: `gsap ^3.15.1`, `motion ^15.0.2`, `lenis ^1.3.30`
+- [x] `resources/js/public-motion.js`: **Lenis** smooth scroll, **GSAP** timeline hero, **Motion** `inView` untuk reveal seksi
+- [x] Skrip hanya dimuat di layout **beranda, login (guest), dan pemantau**; panel admin tidak memuatnya
+- [x] Semua animasi + smooth scroll **dimatikan** bila `prefers-reduced-motion: reduce`; konten tetap terlihat tanpa JS
+- [x] Animasi CSS `.reveal` diganti atribut `data-motion-hero` / `data-motion-item` / `data-motion-reveal`; tabel & grafik data tidak dianimasikan
+- [x] Aturan CSS Lenis + `will-change` ditambahkan; `@vite` layout publik menyertakan entry `public-motion`
+
+**Berkas:** `resources/js/public-motion.js`, `vite.config.js`, `resources/css/app.css`, `resources/views/{landing,auth/login,components/layouts/{guest,monitor}}.blade.php`, `package.json`
+
+**Bukti:** `npm run build` → `public-motion-Cf33obYK.js` 171.94 kB (gzip 62.60 kB), `app.js` tetap 247.61 kB; smoke: `public-motion` dimuat di `/`, `/login`, `/pemantau/berita`, **tidak** di `/dashboard`
+
+**Catatan**
+
+- Animasi JS tidak diverifikasi lewat browser otomatis (Chrome tidak tersedia di lingkungan ini); verifikasi dilakukan lewat build, HTML, dan aturan reduced-motion. Disarankan cek visual manual sekali.
+- File `public/hot` basi dari `npm run dev` membuat semua aset memakai URL dev; hapus file itu (atau jalankan `npm run dev`) sebelum memakai build. Sudah ditambahkan ke troubleshooting README.
+
+---
+
+## Pengembangan Lanjutan (opsional)
+
+Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
+
+- Uji browser end-to-end (Playwright/Dusk) — butuh dependency baru.
+- CSP berbasis nonce untuk menghapus `'unsafe-inline'`/`'unsafe-eval'` (perlu refactor skrip inline & build Alpine).
+- Reset kata sandi mandiri — di luar cakupan PRD v1.
 
 ---
 
@@ -535,15 +671,21 @@ php artisan serve                    # jalankan aplikasi
 | 17 | Grafik dashboard | Tren 12 bulan = line biru; kategori = doughnut biru/kuning dengan legenda jumlah + persentase berkoma |
 | 18 | Query bulanan portabel | `substr(news.published_at, 1, 7)` + `groupByRaw` (jalan di MySQL & SQLite) |
 | 19 | Bucket trend | Hitung per tanggal (`whereDate` + group by tanggal), lalu kelompokkan ke minggu (mulai Senin)/bulan di PHP; kunci tanggal dinormalisasi `substr(...,0,10)` karena SQLite menyimpan datetime |
-| 20 | Animasi (permintaan pemilik proyek) | **GSAP** + **Motion** (npm `motion`) + **Lenis**; dipakai **hanya** di halaman depan publik & mode pemantau (Tahap 6), panel admin tetap minim animasi, wajib hormati `prefers-reduced-motion` |
+| 20 | Animasi (permintaan pemilik proyek) | **GSAP ^3.15 + Motion ^15 + Lenis ^1.3** terpasang (Tahap 9c); hanya dimuat di beranda, login, dan pemantau; panel admin tanpa bundle motion; `prefers-reduced-motion` mematikan animasi & smooth scroll |
 | 21 | Clustering | Stopword Indonesia di `app/Support/IndonesianStopwords.php`; TF-IDF + cosine similarity + agglomerative average linkage; ambang default 0,30 (0,10–0,80); maks 500 berita terbaru; label 3 kata; simpan hanya hasil terakhir; “Tidak terkelompok” disimpan sebagai cluster khusus |
 | 22 | Kelola akun | CRUD `/users` khusus Superuser; username & email huruf kecil; sandi minimal 8 karakter + konfirmasi; hapus ditolak bila akun dipakai login / punya berita / pembuat clustering terakhir / Superuser terakhir |
 | 23 | Keamanan | Hapus permanen hanya untuk berita ter-soft delete; FormRequest tulis memeriksa peran; CSRF & escape Blade default Laravel; rekomendasi header keamanan + throttle clustering menunggu persetujuan |
 | 24 | Dokumentasi | `README.md` berbahasa Indonesia sebagai panduan operasional; spesifikasi di `PRD.md`; status pekerjaan di `PROGRESS.md` |
+| 25 | Berita terhapus | Halaman `/news/trash` (Superuser & Admin): 20 baris/halaman + pencarian, tombol **Pulihkan**, dan **Hapus permanen** khusus Superuser (kembali ke halaman trash setelahnya) |
+| 26 | Beranda publik | Cuplikan **5 berita terbaru** dari `NewsStatsService::latestNews([], 5)`; berita terhapus tidak ditampilkan |
+| 27 | Status akun | `users.is_active` default aktif; toggle di `/users` lewat `PATCH /users/{id}/status` khusus Superuser; login & sesi akun nonaktif langsung dicabut |
+| 28 | Header keamanan | `AddSecurityHeaders` global: nosniff, XFO DENY, Referrer-Policy, Permissions-Policy, COOP, HSTS saat HTTPS, CSP (unsafe-inline/eval untuk Alpine & Chart inline); origin Vite dev hanya di `local` |
+| 29 | Throttle clustering | `POST /clustering` maksimal **5 percobaan/menit** per akun+IP |
+| 30 | Font & motion | Instrument Sans self-host di `resources/fonts`; `public-motion.js` (GSAP/Motion/Lenis) hanya di layout publik/guest/pemantau |
 
 ---
 
-## Inventaris Test (164 test / 800 asersi)
+## Inventaris Test (186 test / 899 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -558,11 +700,13 @@ php artisan serve                    # jalankan aplikasi
 | `tests/Feature/Dashboard/DashboardStatsTest.php` | 9 | Metrik hanya berita aktif, filter tanggal/media/kategori/isu, seri 12 bulan, distribusi kategori + persentase, top isu/media, 10 terbaru, kanvas grafik, empty state, guard guest |
 | `tests/Feature/Analysis/AnalysisTest.php` | 8 | Default periode tahun berjalan, peringkat + persentase, tautan arsip terfilter, periode eksplisit, periode kosong, periode terbalik ditolak, berita terhapus diabaikan, guard guest |
 | `tests/Feature/Trend/TrendTest.php` | 10 | Default bulan + tahun berjalan, pembanding sama panjang, perubahan `null` → “baru”, granularitas hari/minggu, filter kategori & isu, top 5 kenaikan isu, periode kosong = 0, soft delete diabaikan, granularitas invalid ditolak, guard guest |
-| `tests/Feature/Clustering/ClusteringTest.php` | 12 | Stopword/punctuation/URL, cluster berita setopik vs tidak, ambang similarity, label maks 3 kata, hanya hasil terakhir, limit 500 (diuji kecil), soft delete diabaikan, jalankan dari halaman admin, validasi periode/ambang, guard guest, halaman publik read-only, empty state |
-| `tests/Feature/PublicMonitorTest.php` | 7 | Beranda publik + angka tanpa berita terhapus, pemantau tanpa login, arsip read-only, detail tanpa data internal, analisis/trend publik, aksi tulis tertutup, pintasan dashboard untuk user login |
+| `tests/Feature/Clustering/ClusteringTest.php` | 13 | Stopword/punctuation/URL, cluster berita setopik vs tidak, ambang similarity, label maks 3 kata, hanya hasil terakhir, limit 500 (diuji kecil), soft delete diabaikan, jalankan dari halaman admin, validasi periode/ambang, guard guest, halaman publik read-only, empty state, **throttle 5×/menit** |
+| `tests/Feature/PublicMonitorTest.php` | 8 | Beranda publik + angka tanpa berita terhapus, **5 berita terbaru di beranda**, pemantau tanpa login, arsip read-only, detail tanpa data internal, analisis/trend publik, aksi tulis tertutup, pintasan dashboard untuk user login |
+| `tests/Feature/News/NewsTrashTest.php` | 7 | Guard guest, daftar hanya berita terhapus + tombol sesuai peran, pencarian, pulihkan, hapus permanen Superuser, admin 403, empty state |
 | `tests/Feature/User/UserManagementTest.php` | 26 | Daftar + cari akun, jumlah berita termasuk terhapus, form tambah/ubah, tambah (normalisasi username/email + hash sandi), validasi 8 kasus, duplikat username/email, ubah tanpa/ganti sandi, unik abaikan diri sendiri, larangan ubah peran sendiri, hapus, penjagaan hapus (diri sendiri/berita/clustering), admin 403, guest redirect |
+| `tests/Feature/User/UserStatusTest.php` | 12 | Akun aktif default, nonaktifkan/aktifkan, larangan mengubah status sendiri, penjagaan Superuser aktif terakhir, login akun nonaktif ditolak, sesi dicabut, badge & tombol status, admin 403, guest redirect, validasi payload |
 | `tests/Feature/Seeders/LocalSampleSeederTest.php` | 5 | 3 berita contoh milik admin + media/isu, tidak berjalan di `production`, idempoten saat dijalankan 2×, tidak dipanggil `DatabaseSeeder`, berhenti aman tanpa akun |
-| `tests/Feature/Security/SecurityAuditTest.php` | 11 | Matrix otorisasi guest/admin/superuser, aksi tulis guest tertutup tanpa perubahan data, pemantau read-only tanpa data internal, XSS ter-escape (judul/ringkasan/kategori/nama akun), hash sandi tidak dirender, over-posting diabaikan, URL non-http ditolak, CSV injection, hapus permanen hanya berita ter-soft delete |
+| `tests/Feature/Security/SecurityAuditTest.php` | 12 | Matrix otorisasi guest/admin/superuser, aksi tulis guest tertutup tanpa perubahan data, pemantau read-only tanpa data internal, XSS ter-escape (judul/ringkasan/kategori/nama akun), hash sandi tidak dirender, over-posting diabaikan, URL non-http ditolak, CSV injection, hapus permanen hanya berita ter-soft delete, **header keamanan + CSP** |
 
 ---
 
@@ -590,6 +734,9 @@ php artisan serve                    # jalankan aplikasi
 | 12 Sep 2026 | **Tahap 7b:** Data contoh lokal — pengaman `production`, idempotensi berbasis URL, fallback akun/kategori, ringkasan hasil di konsol | **153 test lulus (606 asersi)**, smoke seeder dev: 0 dibuat/3 dilewati, produksi dilewati |
 | 12 Sep 2026 | **Tahap 7c:** audit keamanan (otorisasi, mass assignment, XSS, SQL, CSRF, sesi, CSV injection, data internal) + hardening FormRequest & hapus permanen | **164 test lulus (800 asersi)**, smoke keamanan HTTP 8/8 |
 | 12 Sep 2026 | **Tahap 7d:** `README.md` bahasa Indonesia — instalasi Laragon, konfigurasi `.env`, akun seed, data contoh, perintah harian, testing, rute, checklist produksi, troubleshooting | Perintah dokumentasi diverifikasi (`pest`, `composer test`, `pint`) |
+| 12 Sep 2026 | **Tahap 8a–8b:** 5 berita terbaru di beranda publik + halaman **Berita Terhapus** (`/news/trash`) dengan pulihkan & hapus permanen sesuai peran | **172 test lulus (834 asersi)**, build sukses, smoke HTTP 9/9 |
+| 12 Sep 2026 | **Tahap 8c:** nonaktifkan akun (`users.is_active`, toggle di `/users`, login ditolak, middleware `EnsureUserIsActive` mencabut sesi) | **184 test lulus (876 asersi)**, smoke HTTP 11/11 |
+| 12 Sep 2026 | **Tahap 9a–9c:** header keamanan + throttle clustering, self-host font, dan GSAP/Motion/Lenis khusus halaman publik | **186 test lulus (899 assertions)**, build sukses, smoke header/font/motion |
 
 ---
 
@@ -604,16 +751,20 @@ php artisan serve                    # jalankan aplikasi
 7. **Referensi desain hanya di `PRD.md`.** Tidak ada aset gambar atau folder evidence di repositori. Verifikasi tampilan cukup lewat test otomatis dan pengecekan browser langsung; **jangan membuat atau menyimpan aset gambar/evidence baru**.
 8. **Data contoh lokal:** 3 berita + media/isu contoh ada di database dev (hasil `LocalSampleSeeder`). Seeder ini **tidak** dipanggil `DatabaseSeeder`, **tidak berjalan bila `APP_ENV=production`**, dan **idempoten** (URL yang sudah ada dilewati). Jalankan manual `php artisan db:seed --class=LocalSampleSeeder`. Membersihkan seluruh data: `php artisan migrate:fresh --seed`.
 9. Komponen desain baru dipakai ulang di tahap berikutnya: `x-stat-card` (KPI), `x-badge` (status/kategori), kelas `.field` / `.btn-primary` / `.table-head`.
-10. **Font di mode dev:** CSS dari Vite dev server **tidak memuat `@font-face`** Instrument Sans (keterbatasan plugin fonts), sehingga browser memakai font sistem saat `npm run dev`; pada `npm run build` font Instrument Sans lengkap (400/500/600/700) dimuat dari `public/build/assets/fonts-*.css`. Bila ingin tipografi dev = produksi, perlu self-host font (belum dikerjakan, menunggu persetujuan).
+10. **Font self-host:** Instrument Sans (400/500/600/700) dimuat dari `resources/fonts` melalui `@font-face` di `app.css`, sehingga mode dev dan hasil build memakai tipografi yang sama. Jangan menambah font eksternal tanpa memperbarui `font-src` pada CSP.
 11. Test tanggal memakai `now()->addDays(2)` untuk kasus "melebihi hari ini" agar tidak flaky saat test dijalankan lewat tengah malam.
 12. Token `brand-soft` **dihapus**, diganti `gold` (`#FDB715`). Jangan memakai `brand-soft` lagi di view baru.
 13. Halaman Kategori menampilkan error `category` di atas tabel (bukan di dalam form) karena penolakan hapus terjadi di level daftar.
-14. **GSAP, Motion, dan Lenis BELUM terpasang.** Tahap 6 memakai animasi CSS (`reveal`, `deco-float`, `pulse-ring`) yang menghormati `prefers-reduced-motion`. Jangan menambah dependency animasi sebelum disetujui pemilik proyek.
+14. **GSAP, Motion, dan Lenis terpasang** (`gsap ^3.15.1`, `motion ^15.0.2`, `lenis ^1.3.30`). `public-motion.js` hanya dimuat di layout beranda, login, dan pemantau; jangan mengimpor di `app.js` agar panel admin tetap ringan. Semua animasi/smooth scroll wajib dimatikan saat `prefers-reduced-motion: reduce`.
 15. Kelola kategori & hapus permanen berita hanya untuk peran berhak; cek ulang middleware saat menambah rute baru.
 16. **Mode pemantau** memakai ulang controller + view admin dengan prop `monitor` dan route default `monitor=true`. Saat menambah halaman admin baru, jangan menautkannya ke area publik tanpa prop tersebut. View read-only tidak boleh memuat tombol tambah/ubah/hapus/ekspor dan tidak menampilkan data internal (mis. nama pengarsip).
-17. `vite.config.js` memakai `optimizedFallbacks: false` pada font Bunny karena paket opsional `fontaine` tidak terpasang; jangan hapus opsi ini tanpa memasang `fontaine`.
+17. `vite.config.js` tidak lagi memakai plugin font Bunny; font Instrument Sans di-self-host di `resources/fonts`. Entry `public-motion` ditambahkan ke `input` Vite dan hanya direferensikan layout publik.
 18. **Login memakai `users.username`** (unik, huruf kecil, dicocokkan case-insensitive setelah `trim`). Email tetap ada di tabel untuk data akun, tetapi tidak boleh dipakai untuk autentikasi; jangan mengembalikan input email ke form login. Akun lama di-backfill otomatis oleh migrasi `2026_09_12_000001_add_username_to_users_table`.
 19. **Clustering** hanya menyimpan hasil terakhir: proses baru menghapus `cluster_runs` lama (cascade ke `clusters` dan `cluster_news`). Berita terhapus tidak diproses dan otomatis tidak tampil di relasi cluster. Ambang di-clamp ke 0,10–0,80 dan maksimal 500 berita terbaru per proses. Stopword ada di `app/Support/IndonesianStopwords.php`; jangan memindahkan logika agregasi ke view.
-20. **Kelola akun (Tahap 7a)** memakai `UserService`: username/email selalu disimpan huruf kecil tanpa spasi tepi; sandi di-hash oleh cast `hashed`; hapus akun ditolak bila akun sedang dipakai login, sudah mengarsipkan berita (termasuk terhapus), menjadi pembuat hasil clustering terakhir, atau Superuser terakhir. **Nonaktifkan akun** dari PRD belum punya kolom status — sementara digantikan hapus dengan penjagaan; tunggu keputusan pemilik proyek bila ingin status aktif/nonaktif.
-21. **Keamanan (Tahap 7c):** jangan memakai `{!! !!}` untuk data pengguna; semua input masuk lewat `validated()`. `DELETE /news/{id}/force` hanya untuk berita yang sudah di-soft delete (404 bila masih aktif). FormRequest tulis memeriksa peran sebagai lapisan kedua. Rekomendasi yang belum dikerjakan: header CSP/`X-Frame-Options`/`Referrer-Policy`, throttle `POST /clustering`, dan pengaturan produksi (`APP_DEBUG=false`, HTTPS + cookie `Secure`, `APP_URL`).
+20. **Kelola akun (Tahap 7a)** memakai `UserService`: username/email selalu disimpan huruf kecil tanpa spasi tepi; sandi di-hash oleh cast `hashed`; hapus akun ditolak bila akun sedang dipakai login, sudah mengarsipkan berita (termasuk terhapus), menjadi pembuat hasil clustering terakhir, atau Superuser terakhir. **Nonaktifkan akun** sudah tersedia sejak Tahap 8c (`users.is_active` + middleware `EnsureUserIsActive`).
+21. **Keamanan (Tahap 7c + 9a):** jangan memakai `{!! !!}` untuk data pengguna; semua input masuk lewat `validated()`. `DELETE /news/{id}/force` hanya untuk berita yang sudah di-soft delete (404 bila masih aktif). FormRequest tulis memeriksa peran sebagai lapisan kedua. Header keamanan (CSP/XFO/Referrer/Permissions/COOP) ditambahkan global, `POST /clustering` dibatasi 5×/menit. CSP masih memakai `'unsafe-inline'`/`'unsafe-eval'` karena Alpine & skrip Chart inline; nonce-based CSP dicatat sebagai ide opsional.
 22. **`README.md` adalah panduan operasional** (instalasi, perintah, akun seed, data contoh, produksi, troubleshooting). Setiap menambah/mengubah perintah, variabel `.env`, rute, atau akun seed: perbarui `README.md` bersama `PROGRESS.md`.
+23. **Halaman Berita Terhapus (`/news/trash`)** menampilkan `onlyTrashed` 20 baris/halaman + pencarian. Admin dapat memulihkan; tombol **Hapus permanen** hanya dirender untuk Superuser (server tetap memeriksa `role:superuser`). Setelah hapus permanen, pengguna dikembalikan ke halaman trash; restore tetap menuju detail berita. Beranda publik menampilkan **5 berita terbaru** lewat `NewsStatsService::latestNews([], 5)`, tanpa berita terhapus.
+24. **Status akun (Tahap 8c):** `users.is_active` default `true`; middleware `EnsureUserIsActive` (grup `web`) mencabut sesi akun nonaktif pada request berikutnya. Login akun nonaktif ditolak dengan pesan di `/login`, dan Superuser tidak bisa menonaktifkan akun sendiri atau Superuser aktif terakhir. Toggle hanya lewat `PATCH /users/{id}/status` (Superuser); Admin mendapat 403.
+25. **Motion publik (Tahap 9c):** gunakan atribut `data-motion-hero` + `data-motion-item` (GSAP `from`), `data-motion-reveal` (Motion `inView`), dan Lenis untuk smooth scroll. Jangan menambahkan animasi pada tabel/grafik data dan jangan memuat `public-motion.js` di layout admin.
+26. **`public/hot` basi:** bila setelah `npm run dev` dihentikan tampilan kehilangan CSS/JS, hapus `public/hot` atau jalankan `npm run build`. File ini tidak masuk git (di-ignore).

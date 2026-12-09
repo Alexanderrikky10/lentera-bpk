@@ -73,7 +73,7 @@ it('blocks admins from superuser-only actions but lets superusers through', func
 
     $this->actingAs($superuser)
         ->delete("/news/{$news->id}/force")
-        ->assertRedirect(route('news.index'));
+        ->assertRedirect(route('news.trash'));
 
     expect(News::withTrashed()->find($news->id))->toBeNull();
 });
@@ -230,6 +230,25 @@ it('only accepts http and https news urls', function (string $url) {
     'javascript scheme' => ['javascript:alert(1)'],
     'data uri' => ['data:text/html,<script>alert(1)</script>'],
 ]);
+
+it('adds hardening headers to every response', function () {
+    $response = $this->get('/');
+
+    $response->assertOk()
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+        ->assertHeader('Cross-Origin-Opener-Policy', 'same-origin');
+
+    $csp = (string) $response->headers->get('Content-Security-Policy');
+
+    expect($csp)->toContain("default-src 'self'")
+        ->and($csp)->toContain("object-src 'none'")
+        ->and($csp)->toContain("frame-ancestors 'none'")
+        ->and($csp)->toContain("form-action 'self'")
+        ->and($csp)->toContain("base-uri 'self'");
+});
 
 it('neutralises minus and at-sign formulas in the csv export', function () {
     $admin = User::factory()->create();

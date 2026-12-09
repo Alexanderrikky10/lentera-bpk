@@ -58,6 +58,38 @@ class NewsService
     }
 
     /**
+     * Query berita yang sudah di-soft delete (halaman Berita Terhapus).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Builder<News>
+     */
+    public function trashedQuery(array $filters = []): Builder
+    {
+        return News::onlyTrashed()
+            ->with(['media', 'category', 'issue'])
+            ->when(filled($filters['q'] ?? null), function (Builder $query) use ($filters): void {
+                $term = '%'.trim((string) $filters['q']).'%';
+
+                $query->where(function (Builder $inner) use ($term): void {
+                    $inner->where('title', 'like', $term)
+                        ->orWhere('summary', 'like', $term);
+                });
+            })
+            ->orderByDesc('deleted_at')
+            ->orderByDesc('id');
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function trashedPaginate(array $filters = []): LengthAwarePaginator
+    {
+        return $this->trashedQuery($filters)
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+    }
+
+    /**
      * Simpan berita baru. Media dan isu memakai firstOrCreate setelah spasi dirapikan.
      *
      * @param  array<string, mixed>  $data

@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ? $title.' — '.config('app.name') : config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js'])
 </head>
 <body class="min-h-screen bg-[#04357f] text-white antialiased">
     <div class="landing-bg relative flex min-h-screen flex-col overflow-hidden">

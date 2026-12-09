@@ -11,19 +11,20 @@
 
 ## Fitur Utama
 
-- **Monitoring Berita** — arsip pemberitaan dengan pencarian, filter tanggal/media/kategori/isu, tambah/ubah/hapus (soft delete) + pemulihan, deduplikasi URL (SHA-256), dan ekspor CSV yang aman dari formula injection.
+- **Monitoring Berita** — arsip pemberitaan dengan pencarian, filter tanggal/media/kategori/isu, tambah/ubah/hapus (soft delete) + pemulihan, halaman **Berita Terhapus** untuk pulihkan/hapus permanen, deduplikasi URL (SHA-256), dan ekspor CSV yang aman dari formula injection.
 - **Dashboard** — KPI, grafik tren 12 bulan, grafik kategori, top 5 isu & media, serta 10 berita terbaru; semua angka mengikuti filter.
 - **Analisis** — peringkat isu, kategori, dan media pada periode terpilih; klik baris membuka arsip terfilter beserta periode.
 - **Trend Berita** — granularitas harian/mingguan/bulanan, pembanding periode sebelumnya, dan 5 isu dengan kenaikan terbesar.
 - **Clustering** — TF-IDF + cosine similarity + agglomerative average linkage (PHP murni, tanpa Python/API eksternal), label 3 kata, hasil terakhir disimpan.
-- **Kelola Kategori & Pengguna** — kategori untuk Superuser/Admin, akun hanya untuk Superuser.
-- **Halaman publik & mode pemantau** — beranda, arsip, analisis, trend, dan clustering read-only tanpa login.
+- **Kelola Kategori & Pengguna** — kategori untuk Superuser/Admin; akun hanya untuk Superuser, termasuk penonaktifan akun (login & sesi langsung dicabut).
+- **Halaman publik & mode pemantau** — beranda (angka arsip + **5 berita terbaru**), arsip, analisis, trend, dan clustering read-only tanpa login.
+- **Animasi publik** — GSAP + Motion + Lenis (smooth scroll & reveal) hanya di beranda, login, dan mode pemantau; otomatis dimatikan saat `prefers-reduced-motion`.
 
 ## Peran & Hak Akses
 
 | Peran | Login | Hak akses |
 | --- | --- | --- |
-| **Superuser** | Ya | Semua hak Admin + kelola akun (`/users`) + hapus permanen berita yang sudah di-soft delete |
+| **Superuser** | Ya | Semua hak Admin + kelola akun (`/users`, termasuk **nonaktifkan/aktifkan**) + hapus permanen berita yang sudah di-soft delete |
 | **Admin** | Ya | Dashboard, Monitoring Berita (CRUD, pulihkan, ekspor CSV), Analisis, Trend, Clustering, kelola kategori |
 | **Pemantau** | Tidak | Halaman publik read-only: beranda, arsip, analisis, trend, clustering. Tanpa aksi tulis/ekspor dan tanpa berita terhapus |
 
@@ -38,8 +39,8 @@
 | PHP | 8.3.8 (minimal `^8.3`) |
 | Laravel | 13.45.0 |
 | Basis data | MySQL 8.0.30 (Laragon); test memakai SQLite in-memory |
-| Frontend | Blade, Vite 8, Tailwind CSS 4, Alpine.js 3.15, Chart.js 4.5 |
-| Test | Pest 4 — **164 test / 800 asersi** (per 12 September 2026) |
+| Frontend | Blade, Vite 8, Tailwind CSS 4, Alpine.js 3.15, Chart.js 4.5, GSAP 3.15, Motion 15, Lenis 1.3 |
+| Test | Pest 4 — **186 test / 899 asersi** (per 12 September 2026) |
 | Zona waktu / locale | `Asia/Pontianak` / `id` |
 
 ## Prasyarat
@@ -122,7 +123,7 @@ npm run dev         # terminal 2
 
 Alternatif satu perintah (server + Vite + queue listener): `composer run dev`.
 
-> Catatan font: saat `npm run dev`, font Instrument Sans dari Vite dev server tidak dimuat (keterbatasan plugin), sehingga browser memakai font sistem. Jalankan `npm run build` untuk tipografi yang sama dengan produksi.
+> Catatan font: Instrument Sans (400/500/600/700) di-self-host di `resources/fonts`, sehingga tipografi mode dev dan produksi sama. Jika aset tampak tidak termuat setelah `npm run dev` dihentikan, hapus file `public/hot` atau jalankan `npm run build`.
 
 ## Konfigurasi `.env` Penting
 
@@ -193,8 +194,8 @@ php artisan db:seed --class=LocalSampleSeeder --force
 
 - Pest 4 dengan database **SQLite in-memory** (`phpunit.xml`), sehingga test tidak menyentuh MySQL dan tidak membutuhkan manifest Vite (`Tests\TestCase::withoutVite()`).
 - Query wajib portabel MySQL/SQLite — jangan memakai fungsi SQL khusus salah satu database.
-- Status terakhir (12 September 2026): **164 test / 800 asersi lulus**, Pint PASS.
-- Cakupan: autentikasi & peran, CRUD berita/kategori/pengguna, filter & agregasi, trend, clustering, halaman publik/pemantau, seeder, dan audit keamanan.
+- Status terakhir (12 September 2026): **186 test / 899 asersi lulus**, Pint PASS.
+- Cakupan: autentikasi & peran, CRUD berita/kategori/pengguna, status akun, halaman berita terhapus, filter & agregasi, trend, clustering, halaman publik/pemantau, seeder, header keamanan, dan audit keamanan.
 
 ```powershell
 vendor\bin\pint
@@ -231,12 +232,12 @@ tests/Feature/            # Pest: Auth, News, Category, Dashboard, Analysis, Tre
 | `GET /pemantau` · `/pemantau/berita` · `/pemantau/analisis` · `/pemantau/trend` · `/pemantau/clustering` | Publik | Mode pemantau read-only |
 | `GET/POST /login` · `POST /logout` | Publik / login | Login username + rate limit |
 | `GET /dashboard` | Superuser, Admin | Dashboard + filter |
-| `/news` (resource) · `GET /news/export` · `POST /news/{id}/restore` | Superuser, Admin | Monitoring Berita |
-| `DELETE /news/{id}/force` | **Superuser** | Hapus permanen (hanya berita yang sudah di-soft delete) |
+| `/news` (resource) · `GET /news/export` · `GET /news/trash` · `POST /news/{id}/restore` | Superuser, Admin | Monitoring Berita, ekspor CSV, dan halaman berita terhapus |
+| `DELETE /news/{id}/force` | **Superuser** | Hapus permanen dari halaman Berita Terhapus (hanya berita yang sudah di-soft delete) |
 | `GET /analysis` · `GET /trends` | Superuser, Admin | Analisis & Trend |
 | `GET/POST /clustering` | Superuser, Admin | Lihat & jalankan clustering |
 | `/categories` (resource) | Superuser, Admin | Kelola kategori |
-| `/users` (resource) | **Superuser** | Kelola akun |
+| `/users` (resource) · `PATCH /users/{id}/status` | **Superuser** | Kelola akun & nonaktifkan/aktifkan akun |
 
 Rute internal selalu memakai middleware `auth`; aksi tulis memakai `role:superuser,admin`, sedangkan area Pengguna dan hapus permanen memakai `role:superuser`.
 
@@ -262,9 +263,12 @@ Checklist sebelum aplikasi dipakai:
 Catatan keamanan (hasil audit Tahap 7c):
 
 - Login dibatasi 5 percobaan/menit; pesan gagal tidak membedakan username salah atau sandi salah.
+- Akun yang dinonaktifkan tidak bisa login dan sesi yang sedang berjalan langsung dicabut pada request berikutnya.
 - CSRF aktif di semua form tulis; output Blade di-escape; ekspor CSV aman dari formula injection.
 - Hapus permanen hanya untuk berita yang sudah di-soft delete dan hanya Superuser.
-- Rekomendasi lanjutan yang **belum** dipasang: header CSP/`X-Frame-Options`/`Referrer-Policy` dan throttle `POST /clustering`.
+- Header keamanan global: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP, dan HSTS saat HTTPS.
+- `POST /clustering` dibatasi 5 percobaan/menit per akun + IP.
+- CSP masih mengizinkan `'unsafe-inline'`/`'unsafe-eval'` karena Alpine dan skrip Chart ditulis inline; CSP berbasis nonce adalah peningkatan opsional.
 
 ## Troubleshooting
 
@@ -273,8 +277,9 @@ Catatan keamanan (hasil audit Tahap 7c):
 | `SQLSTATE[HY000] [2002]` / koneksi ditolak | MySQL belum berjalan — Start All di Laragon atau jalankan `mysqld.exe` manual (lihat langkah 1) |
 | `Vite manifest not found` | Aset belum dibuild — `npm run build` (atau jalankan `npm run dev`) |
 | Perubahan `.env` tidak terbaca | Cache konfigurasi — `php artisan config:clear` |
-| Login gagal padahal akun ada | Login memakai **username**, bukan email |
-| Font berbeda saat `npm run dev` | Keterbatasan Vite dev server — gunakan `npm run build` untuk tipografi produksi |
+| Login gagal padahal akun ada | Login memakai **username**, bukan email; pastikan akun berstatus **Aktif** (Superuser dapat mengaktifkan kembali dari menu Pengguna) |
+| Font berbeda saat `npm run dev` | Font sudah self-host (tidak butuh build khusus); jika aset hilang setelah dev server berhenti, hapus `public/hot` atau jalankan `npm run build` |
+| Aset/CSS hilang setelah `npm run dev` dihentikan | File `public/hot` masih ada — hapus file tersebut atau jalankan `npm run build` |
 | Test gagal karena config cache | `composer test` sudah menjalankan `config:clear`; manual: `php artisan config:clear` |
 | Data contoh tidak muncul | Jalankan `php artisan db:seed --class=LocalSampleSeeder --force` dan pastikan `APP_ENV` bukan `production` |
 
@@ -282,6 +287,8 @@ Catatan keamanan (hasil audit Tahap 7c):
 
 - Alur arsitektur: **Controller → Service → Model**, validasi lewat Form Request; teks antarmuka berbahasa Indonesia, nama kode/tabel berbahasa Inggris.
 - Semua agregasi statistik wajib lewat `NewsStatsService` — jangan menulis query agregat baru di controller/view.
+- Font Instrument Sans di-self-host di `resources/fonts` (jangan menambah font eksternal tanpa memperbarui CSP `font-src`).
+- Animasi publik memakai `resources/js/public-motion.js` (GSAP/Motion/Lenis) dan hanya dimuat di layout beranda, login, serta pemantau; jangan mengimpor di `app.js`.
 - Laravel Boost sengaja **tidak** dipasang sesuai keputusan proyek (tanpa package tambahan di luar PRD), sehingga `AGENTS.md`/`CLAUDE.md` masih berisi panduan bawaan.
 - Sebelum menutup satu tahap: `vendor\bin\pint` → `vendor\bin\pest` → `npm run build` (bila view/CSS berubah) → smoke test → perbarui `PROGRESS.md`.
 - Referensi desain, aturan data, dan daftar fitur lengkap ada di `PRD.md`.
