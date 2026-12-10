@@ -41,7 +41,7 @@ Tiga peran: **Superuser**, **Admin**, dan **Pemantau**.
   *(Asumsi: hanya kelola akun yang membedakan Superuser dari Admin — mohon dikonfirmasi bila ada hak lain yang diinginkan.)*
 
 Sidebar Superuser/Admin: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering · Lensa**, lalu seksi **Pengaturan**: **Kategori** (Superuser & Admin) dan **Pengguna** (khusus Superuser).
-Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clustering**.
+Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clustering · Lensa**.
 
 ---
 
@@ -155,7 +155,7 @@ Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kateg
 - Di dalam folder, tombol **Tambah Dokumentasi** membuka form: nama kegiatan, kategori kegiatan (bisa dipilih atau ditambah), tanggal, deskripsi, dan **satu berkas foto ATAU video**.
 - Foto: JPG/PNG/WebP maks 10 MB. Video: MP4/WebM maks 50 MB. Berkas disimpan **privat** dan disajikan lewat route ber-auth.
 - Folder hanya bisa dihapus bila belum berisi dokumentasi; hapus dokumentasi ikut menghapus berkas.
-- Tidak ada tampilan Lensa untuk Pemantau/publik pada versi ini.
+- Tampilan Lensa untuk Pemantau/publik tersedia **read-only**: `/pemantau/lensa` (dropdown tahun + 12 kartu bulan), `/pemantau/lensa/{year}/{month}` (folder), dan `/pemantau/lensa/folders/{folder}` (galeri) — tanpa aksi tulis dan tanpa nama pengarsip.
 
 ### Pencarian Global *(tambahan setelah v1)*
 - Form pencarian di topbar panel admin/Superuser mengarah ke `/search?q=...`.
@@ -203,6 +203,10 @@ GET  /pemantau/news                   arsip berita read-only
 GET  /pemantau/analysis
 GET  /pemantau/trends
 GET  /pemantau/clustering
+GET  /pemantau/lensa                    galeri dokumentasi publik (12 bulan)
+GET  /pemantau/lensa/{year}/{month}     folder pada bulan
+GET  /pemantau/lensa/folders/{folder}   galeri dokumentasi folder
+GET  /pemantau/lensa/documents/{document}/file   berkas dokumentasi publik (Range)
 GET  /login · POST /login · POST /logout    satu halaman login untuk Superuser & Admin
 GET  /dashboard
 GET|POST|PUT|DELETE /news ...     resource arsip berita

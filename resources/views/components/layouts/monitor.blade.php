@@ -7,6 +7,7 @@
         ['label' => 'Analisis', 'route' => 'pemantau.analysis', 'active' => 'pemantau.analysis'],
         ['label' => 'Trend', 'route' => 'pemantau.trend', 'active' => 'pemantau.trend'],
         ['label' => 'Clustering', 'route' => 'pemantau.clustering', 'active' => 'pemantau.clustering'],
+        ['label' => 'Lensa', 'route' => 'pemantau.lensa.index', 'active' => 'pemantau.lensa.*'],
     ];
 @endphp
 

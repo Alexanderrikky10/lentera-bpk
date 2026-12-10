@@ -6,6 +6,7 @@ use App\Http\Requests\Lensa\LensaFolderRequest;
 use App\Models\LensaFolder;
 use App\Services\LensaService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class LensaFolderController extends Controller
@@ -39,14 +40,16 @@ class LensaFolderController extends Controller
             ->with('status', 'Folder berhasil dibuat.');
     }
 
-    public function show(LensaFolder $folder): View
+    public function show(Request $request, LensaFolder $folder): View
     {
         $folder->load('creator')->loadCount('documents');
+        $monitor = (bool) $request->route('monitor', false);
 
         return view('lensa.folders.show', [
+            'monitor' => $monitor,
             'folder' => $folder,
             'documents' => $this->lensaService->paginateDocuments($folder),
-            'categories' => $this->lensaService->categories(),
+            'categories' => $monitor ? collect() : $this->lensaService->categories(),
         ]);
     }
 

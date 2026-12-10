@@ -1,11 +1,21 @@
-<x-layouts.app title="Lensa" subtitle="Galeri dokumentasi kegiatan berupa foto dan video">
+@php
+    $monitor = $monitor ?? false;
+@endphp
+
+<x-layouts.app
+    :monitor="$monitor"
+    title="Lensa"
+    :subtitle="$monitor
+        ? 'Galeri dokumentasi kegiatan BPK RI Perwakilan Provinsi Kalimantan Barat'
+        : 'Galeri dokumentasi kegiatan berupa foto dan video'"
+>
     @php
         $totalFolders = collect($months)->sum('folders');
         $totalDocuments = collect($months)->sum('documents');
     @endphp
 
     <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <form method="GET" action="{{ route('lensa.index') }}" class="flex items-end gap-2">
+        <form method="GET" action="{{ $monitor ? route('pemantau.lensa.index') : route('lensa.index') }}" class="flex items-end gap-2">
             <div>
                 <label for="year" class="label">Tahun</label>
                 <select id="year" name="year" class="field mt-0 w-32" onchange="this.form.submit()">
@@ -21,14 +31,18 @@
             <x-badge tone="brand">{{ $totalFolders }} folder</x-badge>
             <x-badge tone="gold">{{ $totalDocuments }} dokumentasi</x-badge>
             <span>pada tahun {{ $year }}</span>
-            <a href="{{ route('lensa.categories.index') }}" class="btn-secondary">Kategori Kegiatan</a>
+            @unless ($monitor)
+                <a href="{{ route('lensa.categories.index') }}" class="btn-secondary">Kategori Kegiatan</a>
+            @endunless
         </div>
     </div>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         @foreach ($months as $month)
             <a
-                href="{{ route('lensa.month', ['year' => $year, 'month' => $month['month']]) }}"
+                href="{{ $monitor
+                    ? route('pemantau.lensa.month', ['year' => $year, 'month' => $month['month']])
+                    : route('lensa.month', ['year' => $year, 'month' => $month['month']]) }}"
                 class="group rounded-2xl border border-line bg-white p-5 transition hover:border-brand/30 hover:bg-brand/[0.02]"
             >
                 <div class="flex items-start justify-between gap-3">

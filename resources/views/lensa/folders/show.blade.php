@@ -1,22 +1,30 @@
-<x-layouts.app :title="$folder->title" :subtitle="'Lensa '.$folder->periodLabel()">
+@php
+    $monitor = $monitor ?? false;
+    $monthRoute = $monitor ? 'pemantau.lensa.month' : 'lensa.month';
+    $fileRoute = $monitor ? 'pemantau.lensa.documents.file' : 'lensa.documents.file';
+@endphp
+
+<x-layouts.app :monitor="$monitor" :title="$folder->title" :subtitle="'Lensa '.$folder->periodLabel()">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <a href="{{ route('lensa.month', ['year' => $folder->year, 'month' => $folder->month]) }}" class="btn-secondary">
+        <a href="{{ route($monthRoute, ['year' => $folder->year, 'month' => $folder->month]) }}" class="btn-secondary">
             Kembali ke {{ $folder->monthLabel() }} {{ $folder->year }}
         </a>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('lensa.folders.edit', $folder) }}" class="btn-secondary">Ubah Folder</a>
-            <x-confirm-delete
-                :action="route('lensa.folders.destroy', $folder)"
-                label="Hapus Folder"
-                title="Hapus folder ini?"
-                message="Folder hanya bisa dihapus bila sudah tidak berisi dokumentasi."
-                class="btn-secondary text-accent"
-            />
-        </div>
+        @unless ($monitor)
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('lensa.folders.edit', $folder) }}" class="btn-secondary">Ubah Folder</a>
+                <x-confirm-delete
+                    :action="route('lensa.folders.destroy', $folder)"
+                    label="Hapus Folder"
+                    title="Hapus folder ini?"
+                    message="Folder hanya bisa dihapus bila sudah tidak berisi dokumentasi."
+                    class="btn-secondary text-accent"
+                />
+            </div>
+        @endunless
     </div>
 
-    @if ($errors->has('folder'))
+    @if (! $monitor && $errors->has('folder'))
         <div class="mb-4 rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-3 text-[13px] font-medium text-accent">
             {{ $errors->first('folder') }}
         </div>
@@ -32,7 +40,10 @@
                 @endif
 
                 <p class="mt-3 text-[11.5px] text-muted-soft">
-                    {{ $folder->creator?->name ?? '—' }} · dibuat {{ $folder->created_at?->format('d/m/Y H:i') }}
+                    @unless ($monitor)
+                        {{ $folder->creator?->name ?? '—' }} ·
+                    @endunless
+                    dibuat {{ $folder->created_at?->format('d/m/Y H:i') }}
                 </p>
             </div>
 
@@ -43,20 +54,24 @@
         </div>
     </x-card>
 
-    <x-card class="mb-4">
-        <x-lensa-document-form
-            :action="route('lensa.documents.store', $folder)"
-            :folder="$folder"
-            :categories="$categories"
-            submit-label="Unggah Dokumentasi"
-        />
-    </x-card>
+    @unless ($monitor)
+        <x-card class="mb-4">
+            <x-lensa-document-form
+                :action="route('lensa.documents.store', $folder)"
+                :folder="$folder"
+                :categories="$categories"
+                submit-label="Unggah Dokumentasi"
+            />
+        </x-card>
+    @endunless
 
     <x-card title="Daftar Dokumentasi" :description="$documents->total().' dokumentasi pada folder ini'">
         @if ($documents->isEmpty())
             <x-empty-state
                 title="Belum ada dokumentasi"
-                description="Klik “Tambah Dokumentasi” untuk mengunggah foto atau video kegiatan."
+                :description="$monitor
+                    ? 'Belum ada dokumentasi yang dipublikasikan pada folder ini.'
+                    : 'Klik “Tambah Dokumentasi” untuk mengunggah foto atau video kegiatan.'"
             />
         @else
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -65,14 +80,14 @@
                         <div class="flex h-44 items-center justify-center bg-black/[0.04]">
                             @if ($document->isImage())
                                 <img
-                                    src="{{ route('lensa.documents.file', $document) }}"
+                                    src="{{ route($fileRoute, $document) }}"
                                     alt="{{ $document->name }}"
                                     loading="lazy"
                                     class="h-44 w-full object-cover"
                                 >
                             @else
                                 <video controls preload="metadata" class="h-44 w-full bg-black object-contain">
-                                    <source src="{{ route('lensa.documents.file', $document) }}" type="{{ $document->mime_type }}">
+                                    <source src="{{ route($fileRoute, $document) }}" type="{{ $document->mime_type }}">
                                     Browser Anda tidak mendukung pemutar video.
                                 </video>
                             @endif
@@ -95,19 +110,24 @@
                             @endif
 
                             <p class="mt-2 text-[11px] text-muted-soft">
-                                {{ $document->humanSize() }} · {{ $document->creator?->name ?? '—' }}
+                                {{ $document->humanSize() }}
+                                @unless ($monitor)
+                                    · {{ $document->creator?->name ?? '—' }}
+                                @endunless
                             </p>
 
-                            <div class="mt-3 flex items-center gap-3">
-                                <a href="{{ route('lensa.documents.edit', $document) }}" class="text-[13px] font-medium text-brand hover:text-brand/80">
-                                    Ubah
-                                </a>
-                                <x-confirm-delete
-                                    :action="route('lensa.documents.destroy', $document)"
-                                    title="Hapus dokumentasi ini?"
-                                    message="Berkas foto/video juga akan dihapus permanen."
-                                />
-                            </div>
+                            @unless ($monitor)
+                                <div class="mt-3 flex items-center gap-3">
+                                    <a href="{{ route('lensa.documents.edit', $document) }}" class="text-[13px] font-medium text-brand hover:text-brand/80">
+                                        Ubah
+                                    </a>
+                                    <x-confirm-delete
+                                        :action="route('lensa.documents.destroy', $document)"
+                                        title="Hapus dokumentasi ini?"
+                                        message="Berkas foto/video juga akan dihapus permanen."
+                                    />
+                                </div>
+                            @endunless
                         </div>
                     </article>
                 @endforeach
@@ -119,3 +139,4 @@
         @endif
     </x-card>
 </x-layouts.app>
+

@@ -4,10 +4,10 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Oktober 2026 (LENSA — kategori kegiatan)
-**Test terakhir:** `242 passed (1167 assertions)` — `vendor\bin\pest`
-**Smoke test terakhir:** LENSA kategori: halaman 200, AJAX tambah kategori 201, hapus 302, data uji bersih (0) — 6/6
-**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom + **kelola kategori Lensa** selesai
+**Terakhir diperbarui:** 12 Oktober 2026 (LENSA untuk Pemantau)
+**Test terakhir:** `248 passed (1196 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** Publik tanpa login: `/pemantau/lensa`, bulan, folder → 200; folder memuat dokumentasi tanpa tombol tulis; berkas publik 200 `image/png` — 6/6
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA (admin + **pemantau**) + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom + kelola kategori Lensa selesai
 **Rencana berikutnya:** Tahap 11 — **PWA (installable + offline shell)** · ⏳ menunggu persetujuan (aset ikon sudah siap)
 
 ---
@@ -40,6 +40,7 @@
 | — | **Logo & ikon aplikasi** — siluet lentera original (4 jendela, 1 gold), favicon/PWA icons, mark UI | ✅ **Selesai** | 7 PNG + ICO via GD + smoke 6/6 |
 | — | **Halaman error kustom** — 403 · 404 · 419 · 429 · 500 · 503 | ✅ **Selesai** | 6 test baru + smoke 404 7/7 |
 | — | **LENSA — kategori kegiatan** — halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload | ✅ **Selesai** | 9 test baru + smoke AJAX 6/6 |
+| — | **LENSA untuk Pemantau** — galeri publik read-only (bulan, folder, berkas) | ✅ **Selesai** | 6 test baru + smoke publik 6/6 |
 | 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ⏳ **Menunggu persetujuan** | Rencana lengkap di bagian *Rencana Fitur — PWA*; belum ada kode |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
@@ -190,7 +191,7 @@ POST   /lensa/categories                         lensa.categories.store
 ### Batasan v1 (dapat ditingkatkan)
 
 - Satu file per entri; belum multi-file/galeri.
-- Belum ada tampilan Lensa untuk Pemantau/publik.
+- ~~Belum ada tampilan Lensa untuk Pemantau/publik~~ → **selesai 12 Okt 2026** (§LENSA — Tampilan Pemantau).
 - Belum ada pencarian/filter dokumentasi atau pindah folder antar periode.
 - ~~Belum ada halaman kelola kategori~~ → **selesai 12 Okt 2026** (§LENSA — Kategori Kegiatan).
 - ~~Menambah kategori dari modal memuat ulang halaman~~ → **selesai 12 Okt 2026** (AJAX, form tidak hilang).
@@ -298,6 +299,37 @@ POST   /lensa/categories                         lensa.categories.store
 - Smoke HTTP (6/6): login → `/lensa/categories` **200** dan memuat "Kategori Kegiatan"/"Nama kategori"/"Simpan"/"Cari"; halaman folder memuat `categorySelect`, `addCategory`, `storeUrl`, `X-CSRF-TOKEN`; `POST` JSON kategori → **201** `{"id":4,"name":"Uji Halaman",…}`; `DELETE` → **302**; data uji tersisa **0**
 
 **Catatan build:** baris `@source '../../storage/framework/views/*.php'` di `resources/css/app.css` dihapus. Baris itu membuat Tailwind memindai **view terkompilasi lama** sehingga CSS membengkak (74,68 kB) setelah pemakaian dev; dengan dihapus, build stabil di **57,97 kB** tanpa kehilangan kelas (pagination vendor tetap punya `@source` sendiri).
+
+---
+
+## LENSA — Tampilan Pemantau (Read-only) ✅
+
+**Latar belakang:** LENSA sebelumnya hanya untuk Admin & Superuser. Pemantau (tanpa login) kini dapat melihat galeri dokumentasi — tanpa aksi tulis dan tanpa data internal.
+
+- [x] Rute publik: `/pemantau/lensa` (dropdown tahun + 12 kartu bulan), `/pemantau/lensa/{year}/{month}` (folder), `/pemantau/lensa/folders/{folder}` (galeri dokumentasi)
+- [x] Menu **Lensa** di layout pemantau, aktif untuk `pemantau.lensa.*`
+- [x] Berkas disajikan lewat rute publik `/pemantau/lensa/documents/{document}/file` (dukungan Range tetap ada); rute berkas admin tetap di balik `auth` + `role`
+- [x] Read-only: tidak ada "Buat Folder", "Tambah Dokumentasi", "Ubah", "Hapus", atau tautan "Kategori Kegiatan"
+- [x] Tanpa data internal: nama pembuat folder/dokumentasi tidak ditampilkan
+- [x] Halaman admin tidak berubah (`monitor=false`), regresi ditutup test LENSA yang sudah ada
+- [x] Test baru `LensaMonitorTest` (6 test)
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Controller | `LensaController` (`index`, `month` + flag `monitor`), `LensaFolderController@show` |
+| Rute | `routes/web.php` (grup `pemantau.*`: `lensa.index`, `lensa.month`, `lensa.folders.show`, `lensa.documents.file`) |
+| View | `resources/views/lensa/{index,month}.blade.php`, `lensa/folders/show.blade.php`, `components/layouts/monitor.blade.php` |
+| Test | `tests/Feature/Lensa/LensaMonitorTest.php` |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS (121 berkas); `vendor\bin\pest` → **248 passed (1196 assertions)**
+- `npm run build` → CSS `app-BHdd50l8.css` **57,97 kB**
+- Smoke publik **tanpa login** (6/6): `/pemantau/lensa?year=2026` **200**, `/pemantau/lensa/2026/10` **200**, `/pemantau/lensa/folders/5` **200** dan memuat "Foto Uji Monitor" — "Tambah Dokumentasi"/"Ubah Folder"/"Hapus" **false**; berkas `/pemantau/lensa/documents/3/file` **200 `image/png`** (2.827 byte); data uji dibersihkan (`cleaned`)
+
+**Catatan:** berkas kini dapat diakses publik (sesuai sifat mode pemantau). Halaman publik hanya menampilkan dokumentasi yang memang ada di folder; tidak ada data pengguna, ekspor, atau tautan ke area admin.
 
 ---
 
@@ -1100,7 +1132,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 
 ---
 
-## Inventaris Test (242 test / 1167 asersi)
+## Inventaris Test (248 test / 1196 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -1127,6 +1159,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | `tests/Feature/Search/GlobalSearchTest.php` | 6 | Guard guest, form topbar, pencarian berita/kategori/media/isu/Lensa untuk Admin tanpa akun, pencarian ringkasan, akun hanya Superuser, prompt kosong & empty state |
 | `tests/Feature/ErrorPagesTest.php` | 6 | 404 URL tak dikenal, 403 peran tidak berhak, 419 render view, 429 dari throttle route, 500 tanpa membocorkan pesan exception, 503 layanan tidak tersedia |
 | `tests/Feature/Lensa/LensaCategoryTest.php` | 9 | Guard guest, daftar + jumlah pemakaian (admin & superuser), pencarian, ubah nama + normalisasi spasi, unik abaikan diri sendiri, hapus kategori tak terpakai, hapus ditolak bila terpakai, tambah via AJAX 201, error validasi JSON 422 |
+| `tests/Feature/Lensa/LensaMonitorTest.php` | 6 | Galeri publik tanpa aksi tulis & tanpa nama pengarsip, empty state periode kosong, menu Lensa di layout pemantau, berkas publik 200, berkas hilang 404, rute berkas admin tetap butuh login |
 
 ---
 
@@ -1164,6 +1197,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 12 Okt 2026 | **Logo & ikon aplikasi:** arah diubah ke **siluet lentera original** (cincin, tudung, badan, alas, 4 jendela, 1 gold) — referensi stock tidak dipakai; 7 PNG + `favicon.ico` dirender via PHP GD, mark UI jadi inline SVG lentera, `<link rel="icon">` di 4 layout | **227 test lulus (1111 assertions)**, build CSS 59,87 kB, smoke ikon 6/6 |
 | 12 Okt 2026 | **Halaman error kustom:** layout `x-layouts.error` + 403/404/419/429/500/503, `noindex`, 500 tanpa membocorkan pesan exception | **233 test lulus (1132 assertions)**, build CSS 59,04 kB, smoke 404 7/7 |
 | 12 Okt 2026 | **LENSA — kategori kegiatan:** halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload, guard hapus kategori terpakai, build CSS stabil 57,97 kB | **242 test lulus (1167 assertions)**, smoke AJAX 6/6 |
+| 12 Okt 2026 | **LENSA untuk Pemantau:** galeri publik read-only (bulan, folder, berkas dengan Range), menu pemantau, tanpa aksi tulis & tanpa nama pengarsip | **248 test lulus (1196 assertions)**, smoke publik 6/6 |
 
 ---
 

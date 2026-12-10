@@ -23,6 +23,7 @@ class LensaController extends Controller
         $year = (int) ($validated['year'] ?? now()->year);
 
         return view('lensa.index', [
+            'monitor' => (bool) $request->route('monitor', false),
             'year' => $year,
             'years' => $this->lensaService->availableYears(),
             'months' => $this->lensaService->monthOverview($year),
@@ -32,11 +33,12 @@ class LensaController extends Controller
     /**
      * Daftar folder pada satu bulan.
      */
-    public function month(int $year, int $month): View
+    public function month(Request $request, int $year, int $month): View
     {
         $this->lensaService->guardPeriod($year, $month);
 
         return view('lensa.month', [
+            'monitor' => (bool) $request->route('monitor', false),
             'year' => $year,
             'month' => $month,
             'monthLabel' => LensaFolder::MONTHS[$month],

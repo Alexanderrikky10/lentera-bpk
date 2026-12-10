@@ -27,6 +27,16 @@ Route::prefix('pemantau')->name('pemantau.')->group(function () {
     Route::get('/analisis', AnalysisController::class)->defaults('monitor', true)->name('analysis');
     Route::get('/trend', TrendController::class)->defaults('monitor', true)->name('trend');
     Route::get('/clustering', [ClusteringController::class, 'index'])->defaults('monitor', true)->name('clustering');
+    Route::get('/lensa', [LensaController::class, 'index'])->defaults('monitor', true)->name('lensa.index');
+    Route::get('/lensa/{year}/{month}', [LensaController::class, 'month'])
+        ->whereNumber(['year', 'month'])
+        ->defaults('monitor', true)
+        ->name('lensa.month');
+    Route::get('/lensa/folders/{folder}', [LensaFolderController::class, 'show'])
+        ->defaults('monitor', true)
+        ->name('lensa.folders.show');
+    Route::get('/lensa/documents/{document}/file', [LensaDocumentController::class, 'file'])
+        ->name('lensa.documents.file');
 });
 
 Route::middleware('guest')->group(function () {
