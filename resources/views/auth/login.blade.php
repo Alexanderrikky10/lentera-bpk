@@ -9,11 +9,26 @@
 
         <div class="rounded-[1.75rem] border border-white/25 bg-white p-6 text-ink shadow-[0_35px_90px_-25px_rgba(0,0,0,0.7)] sm:p-8">
             <div class="flex items-center gap-3">
-                <span class="grid h-12 w-12 shrink-0 grid-cols-2 gap-[3px] rounded-xl bg-brand p-3">
-                    <span class="rounded-[2px] bg-white"></span>
-                    <span class="rounded-[2px] bg-white/70"></span>
-                    <span class="rounded-[2px] bg-white/70"></span>
-                    <span class="rounded-[2px] bg-white"></span>
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand p-2">
+                    <svg viewBox="96 40 320 460" class="h-full w-full" aria-hidden="true" focusable="false">
+                        <defs>
+                            <mask id="lentera-mark-login">
+                                <rect x="96" y="40" width="320" height="460" fill="#fff"/>
+                                <circle cx="256" cy="92" r="24" fill="#000"/>
+                                <rect x="136" y="196" width="240" height="232" rx="24" fill="#000"/>
+                            </mask>
+                        </defs>
+                        <g fill="#ffffff" mask="url(#lentera-mark-login)">
+                            <circle cx="256" cy="92" r="44"/>
+                            <rect x="184" y="124" width="144" height="40" rx="12"/>
+                            <rect x="104" y="164" width="304" height="296" rx="44"/>
+                            <rect x="152" y="460" width="208" height="32" rx="12"/>
+                        </g>
+                        <rect x="144" y="200" width="84" height="84" rx="14" fill="#FDB715"/>
+                        <rect x="284" y="200" width="84" height="84" rx="14" fill="#ffffff"/>
+                        <rect x="144" y="340" width="84" height="84" rx="14" fill="#ffffff"/>
+                        <rect x="284" y="340" width="84" height="84" rx="14" fill="#ffffff"/>
+                    </svg>
                 </span>
                 <div class="min-w-0">
                     <p class="text-[15px] font-bold leading-tight tracking-[0.18em] text-ink">LENTERA</p>

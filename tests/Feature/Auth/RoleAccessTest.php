@@ -32,6 +32,17 @@ it('shows the user management menu only to superusers', function () {
     $this->actingAs($admin)->get('/dashboard')->assertDontSee('Pengguna');
 });
 
+it('shows the signed in account under the sidebar brand', function () {
+    $admin = User::factory()->create(['name' => 'Admin Sidebar', 'username' => 'admin.sidebar']);
+
+    $this->actingAs($admin)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee('Masuk sebagai')
+        ->assertSee('Admin Sidebar')
+        ->assertSee('Admin');
+});
+
 it('casts the role to the Role enum', function () {
     $superuser = User::factory()->superuser()->create();
     $admin = User::factory()->create();

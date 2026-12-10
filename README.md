@@ -11,7 +11,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 [![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Pest](https://img.shields.io/badge/Tests-186_passed-2E7D32?style=flat-square)](https://pestphp.com)
+[![Pest](https://img.shields.io/badge/Tests-227_passed-2E7D32?style=flat-square)](https://pestphp.com)
 [![Status](https://img.shields.io/badge/Status-Selesai-004AAD?style=flat-square)](PROGRESS.md)
 
 [Spesifikasi Produk](PRD.md) · [Status Pekerjaan](PROGRESS.md) · [Panduan Pengembangan](AGENTS.md)
@@ -41,8 +41,10 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 | 🏆 | **Analisis** | Peringkat isu, kategori, dan media beserta persentase; klik baris membuka arsip terfilter. |
 | 📈 | **Trend Berita** | Harian/mingguan/bulanan, pembanding periode sebelumnya, dan 5 isu dengan kenaikan terbesar. |
 | 🧠 | **Clustering** | TF-IDF + cosine similarity + agglomerative average linkage; label 3 kata; maksimal 500 berita; hasil terakhir disimpan. |
+| 🗂️ | **Lensa** | Galeri dokumentasi per tahun/bulan (dropdown tahun **2000–sekarang**): 12 kartu bulan, folder + deskripsi, unggah foto/video, kategori kegiatan; berkas disimpan privat. |
 | 🌐 | **Publik & Pemantau** | Beranda dengan 5 berita terbaru serta arsip, analisis, trend, dan clustering **read-only tanpa login**. |
 | 👥 | **Akun & Peran** | Superuser mengelola akun, menonaktifkan akun (login & sesi langsung dicabut), serta menghapus permanen berita. |
+| 🔎 | **Pencarian global** | Topbar mencari berita, kategori, media, isu, folder/dokumentasi Lensa, dan akun (khusus Superuser). |
 | 🔐 | **Keamanan** | CSRF, rate limit login, otorisasi peran, escape Blade, header keamanan + CSP, dan throttle clustering. |
 
 ## Peran dan Akses
@@ -50,7 +52,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 | Peran | Login | Hak akses |
 | :--- | :---: | --- |
 | 🟦 **Superuser** | ✅ | Semua hak Admin + kelola akun (`/users`, termasuk aktif/nonaktif) + hapus permanen berita yang sudah di-soft delete |
-| 🟨 **Admin** | ✅ | Dashboard, Monitoring Berita, Analisis, Trend Berita, Clustering, dan kelola kategori |
+| 🟨 **Admin** | ✅ | Dashboard, Monitoring Berita, Analisis, Trend Berita, Clustering, **Lensa**, dan kelola kategori |
 | ⚪ **Pemantau** | — | Halaman publik read-only: beranda, arsip berita, analisis, trend, dan clustering |
 
 Login memakai satu halaman (`/login`) dengan **username**, dibatasi **5 percobaan per menit** per username + IP. Otorisasi diperiksa di server (middleware peran + FormRequest), bukan sekadar menyembunyikan tombol.
@@ -190,7 +192,7 @@ php artisan db:seed --class=LocalSampleSeeder --force
 | Basis data | MySQL 8.0.30 (Laragon); test memakai SQLite in-memory |
 | Frontend | Blade · Vite 8 · Tailwind CSS 4 · Alpine.js 3.15 · Chart.js 4.5 |
 | Animasi publik | GSAP 3.15 · Motion 15 · Lenis 1.3 (hanya beranda, login, pemantau) |
-| Test | Pest 4 — **186 test / 899 asersi** |
+| Test | Pest 4 — **227 test / 1111 asersi** |
 | Zona waktu / locale | `Asia/Pontianak` / `id` |
 | Pola arsitektur | Controller → Service → Model; semua agregasi lewat `NewsStatsService` |
 
@@ -221,6 +223,7 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 - [ ] Jangan jalankan `LocalSampleSeeder` (otomatis diblokir di production)
 - [ ] Backup rutin database `lentera` dan folder `storage/`
 - [ ] Pastikan `storage/` dan `bootstrap/cache/` dapat ditulis web server
+- [ ] `upload_max_filesize` dan `post_max_size` PHP ≥ **50M** (untuk video Lensa)
 - [ ] HSTS aktif otomatis saat request HTTPS
 
 > [!IMPORTANT]
@@ -237,6 +240,7 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 | Perubahan `.env` tidak terbaca | Cache konfigurasi — `php artisan config:clear` |
 | Login gagal padahal akun ada | Login memakai **username**, bukan email; pastikan akun berstatus **Aktif** |
 | Data contoh tidak muncul | Jalankan `php artisan db:seed --class=LocalSampleSeeder --force`; pastikan `APP_ENV` bukan `production` |
+| Upload foto/video Lensa gagal / 413 | Perbesar `upload_max_filesize` dan `post_max_size` (≥ 50 MB) di php.ini, lalu restart web server/PHP |
 | Test gagal karena config cache | `composer test` sudah menjalankan `config:clear`; manual: `php artisan config:clear` |
 
 </details>
@@ -251,9 +255,10 @@ app/
 │  │                    # Category, User, Landing, Auth
 │  ├─ Middleware/       # Role, status akun aktif, header keamanan
 │  └─ Requests/         # Validasi form & filter
-├─ Models/              # User, News, Media, Category, Issue, ClusterRun, Cluster, ClusterNews
+├─ Models/              # User, News, Media, Category, Issue, ClusterRun, Cluster,
+│                       # ClusterNews, LensaCategory, LensaFolder, LensaDocument
 ├─ Services/            # NewsService, NewsStatsService, ClusteringService,
-│                       # CategoryService, UserService
+│                       # CategoryService, UserService, LensaService
 ├─ Support/             # IndonesianStopwords (clustering)
 └─ Enums/Role.php       # superuser | admin
 
@@ -267,10 +272,13 @@ resources/
 ├─ fonts/               # Instrument Sans (400/500/600/700)
 ├─ js/app.js            # Alpine + Chart.js (admin)
 ├─ js/public-motion.js  # GSAP + Motion + Lenis (publik)
-└─ views/               # Blade admin, pemantau, auth, landing
+└─ views/               # Blade admin, pemantau, auth, landing, lensa
 
 tests/Feature/          # Auth, News, Category, Dashboard, Analysis, Trend,
-                        # Clustering, PublicMonitor, User, Seeders, Security
+                        # Clustering, Lensa, PublicMonitor, User, Seeders, Security
+
+public/icons/           # Ikon LENTERA: SVG sumber + PNG 512/192/180/16/32/48
+public/favicon.ico      # multi-ukuran 16/32/48 (bukan placeholder bawaan)
 ```
 
 </details>
@@ -281,9 +289,10 @@ tests/Feature/          # Auth, News, Category, Dashboard, Analysis, Trend,
 | --- | --- |
 | [`PRD.md`](PRD.md) | Spesifikasi produk, aturan data, panduan desain, dan tahapan |
 | [`PROGRESS.md`](PROGRESS.md) | Status pekerjaan, keputusan, bukti test, dan catatan risiko |
+| [`LOGO-PROMPT.md`](LOGO-PROMPT.md) | Brief & prompt logo/ikon: filosofi lentera, geometri final 512 px, catatan keaslian (tanpa jiplakan), dan varian PWA |
 | [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Panduan pengembangan (Laravel Boost tidak dipasang sesuai keputusan proyek) |
 
-**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun) dan hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis). Test terakhir **186 passed (899 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
+**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun), hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis), fitur **LENSA** (galeri dokumentasi foto/video per bulan, dropdown tahun 2000–sekarang), **revisi kategori berita** (8 kategori baru), **pencarian global**, dan **logo & ikon aplikasi** (siluet lentera original — tanpa aset stock — menggantikan placeholder bawaan framework). Test terakhir **227 passed (1111 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
 
 ---
 

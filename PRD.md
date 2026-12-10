@@ -40,7 +40,7 @@ Tiga peran: **Superuser**, **Admin**, dan **Pemantau**.
 - Sidebar Superuser dan Admin sama; Superuser mendapat menu tambahan **Pengguna**.
   *(Asumsi: hanya kelola akun yang membedakan Superuser dari Admin — mohon dikonfirmasi bila ada hak lain yang diinginkan.)*
 
-Sidebar Superuser/Admin: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering**, lalu seksi **Pengaturan**: **Kategori** (Superuser & Admin) dan **Pengguna** (khusus Superuser).
+Sidebar Superuser/Admin: **Dashboard · Monitoring Berita · Analisis · Trend Berita · Clustering · Lensa**, lalu seksi **Pengaturan**: **Kategori** (Superuser & Admin) dan **Pengguna** (khusus Superuser).
 Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clustering**.
 
 ---
@@ -57,6 +57,9 @@ Navigasi Pemantau (tanpa login): **Beranda · Berita · Analisis · Trend · Clu
 | `cluster_runs` | date_from, date_to, threshold, created_by |
 | `clusters` | cluster_run_id, label |
 | `cluster_news` | cluster_id, news_id |
+| `lensa_categories` | name (unik) — kategori kegiatan |
+| `lensa_folders` | year, month, title, description (nullable), created_by; unik (year, month, title) |
+| `lensa_documents` | lensa_folder_id, lensa_category_id, name, activity_date, description (nullable), media_type (`image`/`video`), file_path, file_name, mime_type, file_size, created_by |
 
 Semua tabel utama memakai `id` dan timestamps. Index pada `news.published_at` dan seluruh foreign key.
 
@@ -113,7 +116,7 @@ Halaman menarik sebelum login, hanya berisi data non-sensitif:
 | Ringkasan berita | wajib, maks 5000 |
 | Isu/kasus terkait | opsional, maks 150, saran otomatis |
 
-Kategori awal (contoh): Pemeriksaan Keuangan, Pemeriksaan Kinerja, PDTT, Kelembagaan, Lainnya.
+Kategori awal: Pemeriksaan, Kegiatan BPK, Hasil Pemeriksaan, Pengelolaan Keuangan Daerah, Kelembagaan dan Edukasi Publik, Sumber Berita, Pengaduan Masyarakat, Sosial Media. Opsi **Semua Kategori** pada filter bukan kategori tersimpan.
 
 ### Kategori Berita
 Kelola daftar kategori yang dipakai pada form Monitoring Berita (Superuser & Admin):
@@ -146,6 +149,19 @@ Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kateg
 - Label cluster dari 3 kata berbobot tertinggi; berita tanpa pasangan masuk "Tidak terkelompok".
 - Simpan hasil proses terakhir. Logika di `ClusteringService` dengan unit test.
 
+### Lensa — Galeri Dokumentasi *(tambahan setelah v1, disetujui pemilik proyek)*
+- Menu **Lensa** (Superuser & Admin) di bawah Clustering. Halaman `/lensa?year=YYYY` menampilkan dropdown tahun + **12 kartu bulan** berisi jumlah folder/dokumentasi.
+- Klik bulan → daftar folder pada bulan tersebut; folder memiliki **judul** dan **deskripsi**.
+- Di dalam folder, tombol **Tambah Dokumentasi** membuka form: nama kegiatan, kategori kegiatan (bisa dipilih atau ditambah), tanggal, deskripsi, dan **satu berkas foto ATAU video**.
+- Foto: JPG/PNG/WebP maks 10 MB. Video: MP4/WebM maks 50 MB. Berkas disimpan **privat** dan disajikan lewat route ber-auth.
+- Folder hanya bisa dihapus bila belum berisi dokumentasi; hapus dokumentasi ikut menghapus berkas.
+- Tidak ada tampilan Lensa untuk Pemantau/publik pada versi ini.
+
+### Pencarian Global *(tambahan setelah v1)*
+- Form pencarian di topbar panel admin/Superuser mengarah ke `/search?q=...`.
+- Mencari **berita** (judul/ringkasan), **kategori berita**, **media**, **isu**, **folder Lensa** (judul/deskripsi), **dokumentasi Lensa** (nama/deskripsi), dan **akun** (nama/username/email — hanya Superuser).
+- Hasil dikelompokkan per jenis, maksimal 5 item per grup, dengan total dan tautan detail/filter.
+
 ---
 
 ## Panduan Desain Frontend
@@ -157,7 +173,7 @@ Apa yang paling banyak diberitakan pada periode terpilih: peringkat **isu, kateg
 **Pemakaian kuning `#FDB715`:** garis penanda item nav aktif, badge status (mis. kategori), salah satu chip ikon KPI, dan seri kedua pada grafik. **Tombol utama tetap biru.**
 
 - **Kanvas & shell (panel admin):** panel admin **full screen tanpa gap** — `.shell` = `flex min-h-screen w-full bg-white` (tanpa padding luar, tanpa `rounded`, tanpa batas `max-width`); body tanpa padding; sidebar `lg:sticky lg:top-0 lg:h-screen` dengan `border-r border-line`; topbar `sticky top-0 z-10 bg-white` + `border-b border-line`. Kelas `bg-canvas` (#EBEBEE) hanya dipakai halaman **di luar** panel admin (login, halaman depan publik, mode pemantau).
-- **Sidebar:** `w-64`, `border-r border-line`, `px-4 py-5`; mark logo kotak 4 titik `h-9 w-9 rounded-[10px] bg-brand`; **pill gelap** identitas instansi (`rounded-xl bg-ink text-white`); label seksi `text-[11px] font-semibold uppercase tracking-widest text-muted-soft` (MENU / PENGATURAN); kartu profil di bawah `rounded-xl border border-line`.
+- **Sidebar:** `w-64`, `border-r border-line`, `px-4 py-5`; mark logo **lentera** (inline SVG 4 jendela, 1 jendela gold) dalam chip `h-9 w-9 rounded-[10px] bg-brand`; **pill gelap** identitas instansi (`rounded-xl bg-ink text-white`); label seksi `text-[11px] font-semibold uppercase tracking-widest text-muted-soft` (MENU / PENGATURAN); kartu profil di bawah `rounded-xl border border-line`.
 - **Nav item:** `flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13.5px]`; **aktif** `bg-brand/[0.08] font-bold text-brand` + garis penanda kiri `h-5 w-[3px] rounded-full bg-gold`; tidak aktif `font-semibold text-muted hover:bg-black/[0.03] hover:text-ink`. Ikon `h-4 w-4` stroke. Di bawah `lg` sidebar diganti baris nav horizontal.
 - **Topbar:** `border-b border-line px-5 py-5 sm:px-7`; judul `text-xl font-bold tracking-tight text-ink` + subjudul `text-[13px] text-muted-soft`; kanan: field pencarian arsip (`rounded-xl border-black/10`) dan chip pengguna (avatar inisial `rounded-full bg-brand/10 text-brand` + nama + badge peran).
 - **Card:** `rounded-2xl border border-line bg-white p-5`; judul `text-[14.5px] font-semibold text-ink`.
@@ -196,6 +212,15 @@ GET  /news/export                 daftarkan SEBELUM /news/{news}
 GET  /analysis
 GET  /trends
 GET  /clustering · POST /clustering
+GET  /search?q=...                pencarian global (Admin & Superuser)
+GET  /lensa?year=YYYY             galeri dokumentasi: tahun + 12 bulan
+GET  /lensa/{year}/{month}        daftar folder pada bulan
+GET|POST /lensa/{year}/{month}/folders ...  buat folder
+GET|PUT|DELETE /lensa/folders/{folder} ...  detail/ubah/hapus folder
+GET|POST /lensa/folders/{folder}/documents  upload dokumentasi
+GET|PUT|DELETE /lensa/documents/{document} ...  ubah/hapus dokumentasi
+GET  /lensa/documents/{document}/file       berkas privat (auth + Range)
+POST /lensa/categories            tambah kategori kegiatan
 GET|POST|PUT|DELETE /categories ...  kelola kategori berita (Superuser & Admin)
 GET|POST|PUT /users ...           kelola akun, khusus Superuser
 ```

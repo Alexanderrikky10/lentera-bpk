@@ -5,7 +5,12 @@ use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClusteringController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LensaCategoryController;
+use App\Http\Controllers\LensaController;
+use App\Http\Controllers\LensaDocumentController;
+use App\Http\Controllers\LensaFolderController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\TrendController;
 use App\Http\Controllers\UserController;
@@ -33,6 +38,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Pencarian global lintas modul (topbar admin/Superuser).
+    Route::get('/search', GlobalSearchController::class)
+        ->middleware('role:superuser,admin')
+        ->name('search.index');
 
     // Monitoring Berita. Ekspor & daftar terhapus didaftarkan SEBELUM resource
     // agar tidak tertangkap /news/{news}.
@@ -71,6 +81,43 @@ Route::middleware('auth')->group(function () {
     Route::post('/clustering', [ClusteringController::class, 'store'])
         ->middleware(['role:superuser,admin', 'throttle:5,1'])
         ->name('clustering.run');
+
+    // LENSA — galeri dokumentasi kegiatan (foto/video per bulan).
+    Route::prefix('lensa')
+        ->name('lensa.')
+        ->middleware('role:superuser,admin')
+        ->group(function (): void {
+            Route::get('/', [LensaController::class, 'index'])->name('index');
+
+            Route::get('/{year}/{month}', [LensaController::class, 'month'])
+                ->whereNumber(['year', 'month'])
+                ->name('month');
+
+            Route::get('/{year}/{month}/folders/create', [LensaFolderController::class, 'create'])
+                ->whereNumber(['year', 'month'])
+                ->name('folders.create');
+            Route::post('/{year}/{month}/folders', [LensaFolderController::class, 'store'])
+                ->whereNumber(['year', 'month'])
+                ->name('folders.store');
+
+            Route::get('/folders/{folder}', [LensaFolderController::class, 'show'])->name('folders.show');
+            Route::get('/folders/{folder}/edit', [LensaFolderController::class, 'edit'])->name('folders.edit');
+            Route::put('/folders/{folder}', [LensaFolderController::class, 'update'])->name('folders.update');
+            Route::delete('/folders/{folder}', [LensaFolderController::class, 'destroy'])->name('folders.destroy');
+
+            Route::post('/folders/{folder}/documents', [LensaDocumentController::class, 'store'])
+                ->name('documents.store');
+            Route::get('/documents/{document}/edit', [LensaDocumentController::class, 'edit'])
+                ->name('documents.edit');
+            Route::put('/documents/{document}', [LensaDocumentController::class, 'update'])
+                ->name('documents.update');
+            Route::delete('/documents/{document}', [LensaDocumentController::class, 'destroy'])
+                ->name('documents.destroy');
+            Route::get('/documents/{document}/file', [LensaDocumentController::class, 'file'])
+                ->name('documents.file');
+
+            Route::post('/categories', [LensaCategoryController::class, 'store'])->name('categories.store');
+        });
 
     Route::resource('/users', UserController::class)
         ->except(['show'])

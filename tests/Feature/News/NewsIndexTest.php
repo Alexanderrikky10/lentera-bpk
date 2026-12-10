@@ -109,3 +109,21 @@ it('shows an empty state when there is no news', function () {
         ->assertOk()
         ->assertSee('Belum ada berita');
 });
+
+it('shows the new category options in the news archive filter', function () {
+    $admin = User::factory()->create();
+    $this->seed();
+
+    $this->actingAs($admin)
+        ->get('/news')
+        ->assertOk()
+        ->assertSee('Semua Kategori')
+        ->assertSee('Pemeriksaan')
+        ->assertSee('Kegiatan BPK')
+        ->assertSee('Hasil Pemeriksaan')
+        ->assertSee('Pengelolaan Keuangan Daerah')
+        ->assertSee('Kelembagaan dan Edukasi Publik')
+        ->assertSee('Sumber Berita')
+        ->assertSee('Pengaduan Masyarakat')
+        ->assertSee('Sosial Media');
+});

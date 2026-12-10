@@ -13,6 +13,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="LENTERA — Lensa Tren dan Analisis Pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat.">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <title>LENTERA — Lensa Tren dan Analisis Pemberitaan</title>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js'])
 </head>
@@ -29,11 +33,26 @@
 
         <header class="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-5 sm:px-8">
             <a href="{{ route('landing') }}" class="group flex items-center gap-3">
-                <span class="grid h-10 w-10 shrink-0 grid-cols-2 gap-[3px] rounded-xl border border-white/25 bg-white/10 p-[9px] backdrop-blur transition group-hover:bg-white/15">
-                    <span class="rounded-[2px] bg-white"></span>
-                    <span class="rounded-[2px] bg-white/60"></span>
-                    <span class="rounded-[2px] bg-white/60"></span>
-                    <span class="rounded-[2px] bg-white"></span>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-brand p-[6px] transition group-hover:bg-brand/90">
+                    <svg viewBox="96 40 320 460" class="h-full w-full" aria-hidden="true" focusable="false">
+                        <defs>
+                            <mask id="lentera-mark-landing">
+                                <rect x="96" y="40" width="320" height="460" fill="#fff"/>
+                                <circle cx="256" cy="92" r="24" fill="#000"/>
+                                <rect x="136" y="196" width="240" height="232" rx="24" fill="#000"/>
+                            </mask>
+                        </defs>
+                        <g fill="#ffffff" mask="url(#lentera-mark-landing)">
+                            <circle cx="256" cy="92" r="44"/>
+                            <rect x="184" y="124" width="144" height="40" rx="12"/>
+                            <rect x="104" y="164" width="304" height="296" rx="44"/>
+                            <rect x="152" y="460" width="208" height="32" rx="12"/>
+                        </g>
+                        <rect x="144" y="200" width="84" height="84" rx="14" fill="#FDB715"/>
+                        <rect x="284" y="200" width="84" height="84" rx="14" fill="#ffffff"/>
+                        <rect x="144" y="340" width="84" height="84" rx="14" fill="#ffffff"/>
+                        <rect x="284" y="340" width="84" height="84" rx="14" fill="#ffffff"/>
+                    </svg>
                 </span>
                 <span class="min-w-0">
                     <span class="block text-[13px] font-bold leading-tight tracking-[0.22em] text-white">LENTERA</span>

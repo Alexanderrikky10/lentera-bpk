@@ -18,7 +18,7 @@ it('creates three local sample news items owned by the admin account', function 
         ->and(News::pluck('title')->all())->toContain('BPK Temukan Ketidakpatuhan Pengelolaan Dana Desa di Kubu Raya')
         ->and(Media::count())->toBe(3)
         ->and(Issue::count())->toBe(3)
-        ->and(Category::count())->toBe(5);
+        ->and(Category::count())->toBe(8);
 });
 
 it('does not create sample data in the production environment', function () {
@@ -53,7 +53,7 @@ it('is not called by the default database seeder', function () {
         ->and(Media::count())->toBe(0)
         ->and(Issue::count())->toBe(0)
         ->and(User::count())->toBe(2)
-        ->and(Category::count())->toBe(5);
+        ->and(Category::count())->toBe(8);
 });
 
 it('skips sample data when no account exists yet', function () {

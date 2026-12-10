@@ -13,11 +13,14 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            'Pemeriksaan Keuangan',
-            'Pemeriksaan Kinerja',
-            'PDTT',
-            'Kelembagaan',
-            'Lainnya',
+            'Pemeriksaan',
+            'Kegiatan BPK',
+            'Hasil Pemeriksaan',
+            'Pengelolaan Keuangan Daerah',
+            'Kelembagaan dan Edukasi Publik',
+            'Sumber Berita',
+            'Pengaduan Masyarakat',
+            'Sosial Media',
         ];
 
         foreach ($categories as $category) {

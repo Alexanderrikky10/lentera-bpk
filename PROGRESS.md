@@ -4,10 +4,11 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 September 2026 (Tahap 9a–9c — Header Keamanan, Font, Motion)
-**Test terakhir:** `186 passed (899 assertions)` — `vendor\bin\pest`
-**Smoke test terakhir:** header keamanan, font self-host, dan `public-motion` (hanya halaman publik) — 9/9 pemeriksaan
-**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c selesai
+**Terakhir diperbarui:** 12 Oktober 2026 (Logo & ikon aplikasi)
+**Test terakhir:** `227 passed (1111 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** Logo/ikon: 3 halaman publik memuat 4 `<link>` ikon, `favicon.ico` 200 `image/vnd.microsoft.icon`, PNG 200 — 6/6
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA + revisi kategori + pencarian global + logo & ikon aplikasi selesai
+**Rencana berikutnya:** Tahap 11 — **PWA (installable + offline shell)** · ⏳ menunggu persetujuan (aset ikon sudah siap)
 
 ---
 
@@ -35,8 +36,199 @@
 | 9a | **Header keamanan + throttle clustering** | ✅ **Selesai** | 2 test baru + smoke header |
 | 9b | **Self-host font Instrument Sans** | ✅ **Selesai** | 4 `@font-face` di build |
 | 9c | **GSAP + Motion + Lenis** (halaman publik saja) | ✅ **Selesai** | bundle `public-motion` + smoke |
+| 10 | **LENSA — Galeri dokumentasi** (upload foto/video per bulan, folder, kategori kegiatan) | ✅ **Selesai** | 32 test baru + smoke 14/14 |
+| — | **Logo & ikon aplikasi** — siluet lentera original (4 jendela, 1 gold), favicon/PWA icons, mark UI | ✅ **Selesai** | 7 PNG + ICO via GD + smoke 6/6 |
+| 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ⏳ **Menunggu persetujuan** | Rencana lengkap di bagian *Rencana Fitur — PWA*; belum ada kode |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
+
+---
+
+## Tahap 10 — LENSA (Galeri Dokumentasi) ✅
+
+> **Status:** ✅ selesai (10a–10d). Eksekusi memakai asumsi yang disetujui: satu file per entri, hanya Admin & Superuser, penyimpanan privat, folder tidak bisa dihapus bila masih berisi dokumentasi, dan menu **Lensa** di bawah Clustering.
+
+### Tujuan
+
+Menu baru **Lensa** untuk **Admin & Superuser**: menyimpan dokumentasi kegiatan berupa **foto atau video**, dikelompokkan per **folder**, **bulan**, dan **tahun**. Setiap dokumentasi memiliki nama kegiatan, kategori kegiatan (bisa ditambah), tanggal, deskripsi, dan satu berkas unggahan.
+
+### Alur halaman
+
+1. **`GET /lensa?year=YYYY`** — dropdown **tahun** di bagian atas; di bawahnya **12 kartu bulan** (Januari–Desember) yang menampilkan jumlah folder/dokumentasi. Tahun default = tahun berjalan.
+2. Klik bulan → **`GET /lensa/{year}/{month}`** — daftar **folder** pada bulan tersebut (judul, deskripsi, jumlah dokumentasi, pembuat, terakhir diubah) + tombol **Buat Folder**.
+3. Buat folder → form **judul + deskripsi**; tahun/bulan mengikuti halaman bulan yang aktif.
+4. Klik folder → **`GET /lensa/folders/{folder}`** — daftar dokumentasi + tombol **Tambah Dokumentasi**.
+5. Form dokumentasi: **nama kegiatan, kategori kegiatan (pilih atau tambah baru), tanggal, deskripsi, unggah satu file foto ATAU video** + pratinjau.
+6. Setiap dokumentasi menampilkan thumbnail foto / pemutar video, nama kegiatan, kategori, tanggal, deskripsi, dan aksi ubah/hapus.
+
+### Data yang diusulkan
+
+| Tabel | Kolom |
+| --- | --- |
+| `lensa_categories` | `id`, `name` (unik, maks 100), timestamps |
+| `lensa_folders` | `id`, `year`, `month`, `title` (150), `description` (text, nullable), `created_by` → `users`, timestamps; unik (`year`, `month`, `title`); index (`year`, `month`) |
+| `lensa_documents` | `id`, `lensa_folder_id` (cascade), `lensa_category_id` (restrict), `name` (200), `activity_date` (date), `description` (text, nullable), `media_type` (`image`/`video`), `file_path`, `file_name`, `mime_type`, `file_size`, `created_by` → `users`, timestamps; index `activity_date` |
+
+### Hak akses (usulan)
+
+| Aksi | Superuser | Admin | Pemantau |
+| --- | :---: | :---: | :---: |
+| Lihat Lensa, bulan, folder, dokumentasi | ✅ | ✅ | ❌ *(asumsi)* |
+| Buat folder + unggah dokumentasi | ✅ | ✅ | ❌ |
+| Ubah/hapus folder & dokumentasi | ✅ | ✅ *(asumsi)* | ❌ |
+| Tambah kategori kegiatan | ✅ | ✅ | ❌ |
+
+- Semua rute di balik `auth` + `role:superuser,admin`; otorisasi tetap diperiksa di server.
+- Menu **Lensa** ditempatkan di sidebar seksi **MENU**, setelah Clustering.
+- Tidak masuk layout pemantau/publik sampai disetujui.
+
+### Upload & penyimpanan (usulan)
+
+- **Satu unggahan = satu file** (foto **atau** video); untuk beberapa file, tambah entri dokumentasi lagi. *(perlu konfirmasi)*
+- Foto: `jpg`, `jpeg`, `png`, `webp` — usulan maks **10 MB**.
+- Video: `mp4`, `webm` — usulan maks **50 MB**.
+- Validasi MIME + ekstensi di server; nama file diacak (`Str::uuid()`), nama asli disimpan untuk unduhan; `media_type` ditentukan server (bukan dari input).
+- Simpan di disk **privat** (`storage/app/private/lensa/{year}/{month}/{folder}/`) dan tampilkan lewat route ber-auth — bukan URL publik. Video disajikan dengan dukungan *range* agar bisa di-seek. *(perlu keputusan: privat vs publik)*
+- Hapus dokumentasi/folder ikut menghapus file terkait.
+- Catat di README: `upload_max_filesize`/`post_max_size` PHP harus ≥ 50 MB untuk video (default PHP 2 MB).
+
+### Rute usulan
+
+```text
+GET    /lensa?year=YYYY                          lensa.index
+GET    /lensa/{year}/{month}                     lensa.month
+GET    /lensa/{year}/{month}/folders/create      lensa.folders.create
+POST   /lensa/{year}/{month}/folders             lensa.folders.store
+GET    /lensa/folders/{folder}                   lensa.folders.show
+GET    /lensa/folders/{folder}/edit              lensa.folders.edit
+PUT    /lensa/folders/{folder}                   lensa.folders.update
+DELETE /lensa/folders/{folder}                   lensa.folders.destroy
+POST   /lensa/folders/{folder}/documents         lensa.documents.store
+GET    /lensa/documents/{document}/edit          lensa.documents.edit
+PUT    /lensa/documents/{document}               lensa.documents.update
+DELETE /lensa/documents/{document}               lensa.documents.destroy
+GET    /lensa/documents/{document}/file          lensa.documents.file
+POST   /lensa/categories                         lensa.categories.store
+```
+
+### Validasi usulan
+
+| Field | Aturan |
+| --- | --- |
+| Folder: judul | wajib, maks 150 karakter, unik per tahun+bulan |
+| Folder: deskripsi | opsional, maks 2000 karakter |
+| Dokumentasi: nama kegiatan | wajib, maks 200 karakter |
+| Kategori kegiatan | wajib dipilih; bisa tambah baru (nama unik, maks 100) |
+| Tanggal kegiatan | wajib, format tanggal, tidak melebihi hari ini |
+| Deskripsi | opsional, maks 5000 karakter |
+| File | wajib; foto `jpg/jpeg/png/webp` maks 10 MB **atau** video `mp4/webm` maks 50 MB |
+
+### Rencana pengerjaan bertahap
+
+| Tahap | Isi |
+| --- | --- |
+| **10a** | Migrasi + model/relasi + kategori + factory + test akses dasar |
+| **10b** | Halaman Lensa: dropdown tahun, 12 kartu bulan + hitungan, daftar folder per bulan, buat/ubah folder |
+| **10c** | Halaman folder + upload dokumentasi foto/video, tambah kategori inline, pratinjau/stream file |
+| **10d** | Edit/hapus + pembersihan file, otorisasi, test lengkap, README/PROGRESS |
+
+### Asumsi yang dipakai saat eksekusi
+
+1. Satu entri dokumentasi = **satu file** (foto **atau** video).
+2. Lensa hanya untuk **Admin & Superuser**; Pemantau tidak melihat.
+3. Admin & Superuser sama-sama boleh ubah/hapus; folder yang masih berisi dokumentasi **tidak bisa dihapus** (harus dikosongkan dulu).
+4. Folder **tidak** bisa dipindah tahun/bulan; periode mengikuti saat dibuat.
+5. Tahun dropdown = **2000 sampai tahun berjalan** + tahun folder yang sudah ada, urut menurun.
+6. Folder & dokumentasi dapat diubah/dihapus.
+7. File disimpan **privat**; tidak ada URL publik permanen.
+8. Kategori kegiatan yang masih dipakai tidak bisa dihapus (belum ada UI hapus kategori; kategori hanya ditambah dari form).
+
+### Keputusan yang dipakai (dapat diubah menyusul)
+
+- Satu file per entri; banyak foto/video per kegiatan belum didukung.
+- Hanya Admin & Superuser; Pemantau/publik belum bisa melihat Lensa.
+- Admin & Superuser boleh ubah/hapus; folder berisi dokumentasi ditolak dihapus.
+- Batas ukuran: foto 10 MB; video 50 MB; format JPG/PNG/WebP + MP4/WebM.
+- Folder tidak bisa dipindah periode; pencarian dokumentasi belum ada.
+- Menu bernama **Lensa** dan berada di bawah Clustering.
+
+### Implementasi (10a–10d)
+
+- [x] 3 migrasi: `lensa_categories`, `lensa_folders`, `lensa_documents` (unique judul per periode, cascade folder, restrict kategori)
+- [x] Model + relasi + factory: `LensaCategory`, `LensaFolder` (bulan Indonesia), `LensaDocument` (`media_type`, ukuran terbaca)
+- [x] `LensaService`: ringkasan 12 bulan, tahun tersedia, CRUD folder + penjagaan, kategori, upload/update/hapus file privat
+- [x] Halaman `/lensa` (dropdown tahun + 12 kartu), halaman bulan, buat/ubah folder, halaman folder + upload
+- [x] Upload satu file foto/video; MIME divalidasi server; ukuran 10/50 MB; nama file UUID; `application/mp4` dinormalisasi ke `video/mp4`
+- [x] Berkas disimpan di disk **local/privat** dan disajikan lewat `lensa.documents.file` (auth + role) dengan dukungan **Range** untuk video
+- [x] Kategori kegiatan bisa dipilih atau ditambah dari modal; kategori baru terpilih otomatis (form perlu diisi ulang)
+- [x] Menu **Lensa** di sidebar desktop & mobile, di bawah Clustering
+- [x] Sidebar admin menampilkan **“Masuk sebagai {nama} · {peran}”** di bawah brand LENTERA (desktop)
+- [x] Test: `LensaFolderTest` 19 + `LensaDocumentTest` 14
+- [x] README diperbarui (fitur, rute, batas upload, troubleshooting)
+
+### Berkas
+
+| Area | Berkas |
+| --- | --- |
+| Migrasi | `2026_09_12_000003..000005_create_lensa_*` |
+| Model | `app/Models/{LensaCategory,LensaFolder,LensaDocument}.php` |
+| Service | `app/Services/LensaService.php` |
+| Request | `app/Http/Requests/Lensa/{LensaFolderRequest,LensaDocumentRequest,LensaCategoryRequest}.php` |
+| Controller | `LensaController`, `LensaFolderController`, `LensaDocumentController`, `LensaCategoryController` |
+| View | `resources/views/lensa/{index,month}.blade.php`, `folders/{create,edit,show}.blade.php`, `documents/edit.blade.php`, `components/lensa-{folder,document}-form.blade.php` |
+| Rute/Layout | `routes/web.php`, `components/layouts/app.blade.php` |
+| Test | `tests/Feature/Lensa/{LensaFolderTest,LensaDocumentTest}.php`, helper upload di `tests/Pest.php` |
+
+### Bukti
+
+- `vendor\bin\pint` → PASS; `vendor\bin\pest` → **221 passed (1080 assertions)**; `npm run build` → CSS 58.88 kB
+- Smoke HTTP (14/14): login · `/lensa` 12 bulan · halaman Mei · buat folder · buat kategori · upload foto 32×32 · berkas privat 200 `image/jpeg` · halaman folder menampilkan data · hapus dokumentasi + file · hapus folder · data uji bersih (`0|0|0`)
+- Catatan: `post_max_size`/`upload_max_filesize` PHP harus ≥ 50 MB untuk video (default 2 MB) — sudah ditulis di README.
+
+### Batasan v1 (dapat ditingkatkan)
+
+- Satu file per entri; belum multi-file/galeri.
+- Belum ada tampilan Lensa untuk Pemantau/publik.
+- Belum ada pencarian/filter dokumentasi, pindah folder, atau halaman kelola kategori.
+- Menambah kategori dari modal memuat ulang halaman sehingga form dokumentasi perlu diisi kembali.
+- Tidak ada transcoding/thumbnail video, watermark, atau EXIF.
+
+
+---
+
+## Logo & Ikon Aplikasi ✅
+
+**Latar belakang:** ikon aplikasi belum pernah dirancang — `public/favicon.ico` masih **0 byte** (placeholder bawaan Laravel). Percobaan pertama (v2, mark 4 kotak 2×2) sudah dipasang, lalu **diganti atas permintaan pemilik proyek** dengan **siluet lentera original** (v3). Referensi stock (PNGTree) **tidak dipakai, tidak diunduh, dan tidak dijiplak**; bentuk dibangun sendiri dari geometri `LOGO-PROMPT.md` §3.
+
+- [x] Glyph lentera 512 px: cincin **r 44 / lubang 24** (pusat 256,92), tudung **144×40**, badan **304×296** dengan bingkai **32**, alas **208×32**, **empat jendela 84×84** jarak **56**
+- [x] Lubang cincin & badan memakai `<mask>` sehingga benar di latar apa pun (bukan ditimpa warna latar)
+- [x] Warna: siluet putih di atas `#004AAD`; **1 jendela gold `#FDB715`** (kiri-atas) + 3 putih
+- [x] Maskable 512: glyph skala **0,72** (`translate(71.7 61.6)`) → sudut terjauh **194 px** < lingkaran aman 204,8 px
+- [x] `apple-touch-icon` 180: latar **putih**, siluet biru **solid** dengan empat jendela putih (tanpa gold, sesuai aturan kontras)
+- [x] Favicon 16/32/48 **versi sederhana**: cincin r 42/lubang 20, bingkai 40, **satu** jendela gold 136×156; `favicon.ico` multi-ukuran
+- [x] SVG sumber: `icons/icon.svg`, `icons/maskable.svg`, `icons/logo-lentera.svg` (biru di latar putih)
+- [x] `<link rel="icon">` (ico + 32 + 16) dan `apple-touch-icon` di 4 layout: `app`, `guest`, `monitor`, `landing`
+- [x] Mark UI jadi **inline SVG lentera** (`viewBox="96 40 320 460"`, mask unik per berkas) di sidebar, login, header pemantau, dan hero beranda; chip `bg-brand`
+- [x] Render PNG/ICO memakai **PHP GD** supersampling 4× — tanpa dependency baru, tanpa AI gambar, tanpa file raster di luar `public/`
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Aset | `public/icons/{icon-512,icon-192,maskable-512,apple-touch-icon,favicon-16,favicon-32,favicon-48}.png`, `public/icons/{icon,maskable,logo-lentera}.svg`, `public/favicon.ico` |
+| Layout | `resources/views/components/layouts/{app,guest,monitor}.blade.php`, `resources/views/landing.blade.php`, `resources/views/auth/login.blade.php` |
+| Brief | `LOGO-PROMPT.md` (v3: filosofi lentera, geometri, prompt A/B/C, catatan keaslian, QA) |
+
+**Bukti**
+
+- `npm run build` → CSS `app-CQOOSCtN.css` **59,87 kB**
+- `vendor\bin\pest` → **227 passed (1111 assertions)**
+- Smoke HTTP (6/6): `/`, `/login`, `/pemantau/berita` → **200**, masing-masing memuat **1 mark lentera** (`lentera-mark-*`) + `#FDB715`, **0** sisa mark lama (`grid-cols-2 gap-[3px]`)
+- Aset: `/favicon.ico` **200** (1.892 byte, 3 ukuran), `/icons/favicon-32.png` **629 B**, `/icons/icon-512.png` **7.574 B**, `/icons/maskable-512.png` **6.241 B**; 3 SVG lolos parse XML; maskable diperbaiki agar glyph tepat di tengah (offset diterapkan setelah skala)
+- Pemeriksaan piksel `icon-512.png`: `(256,54)` putih (cincin), `(256,92)` `#004AAD` (**lubang cincin**), `(256,180)` putih (tudung), `(256,300)` `#004AAD` (celah), `(186,242)` `#FDB715` (jendela TL), `(326,242)` putih (jendela TR)
+- Pemeriksaan visual PNG 512 & 32 px: siluet lentera (cincin–tudung–badan–alas) dan 4 jendela terbaca; favicon 32 px tetap terbaca dengan cincin dipertebal
+
+**Belum (menunggu Tahap 11):** `manifest.webmanifest`, service worker, meta `theme-color`, halaman `/offline`, tombol install.
 
 ---
 
@@ -136,7 +328,7 @@ php artisan serve                    # jalankan aplikasi
 - [x] Tiga peran: **Superuser**, **Admin**, **Pemantau** (Pemantau tanpa login — halaman publiknya menyusul di Tahap 6)
 - [x] Kolom `users.role` enum `superuser|admin` (migrasi `2026_08_12_000008_add_role_to_users_table`)
 - [x] Cast enum (`App\Enums\Role`) + helper `isSuperuser()` / `isAdmin()` + relasi `User::news()`
-- [x] Seeder: **1 superuser + 1 admin** + 5 kategori awal (idempoten, `firstOrCreate`)
+- [x] Seeder: **1 superuser + 1 admin** + 8 kategori awal (idempoten, `firstOrCreate`)
 - [x] Login **satu halaman** untuk Superuser & Admin, **rate limit 5 percobaan/menit** per email+IP, pesan Indonesia
 - [x] Logout + invalidasi sesi; tanpa registrasi; `/` sementara redirect ke `/dashboard`
 - [x] Middleware alias `role` (`EnsureUserHasRole`) → peran tak berhak ditolak **403**
@@ -350,7 +542,6 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
-## Tahap 6 — Halaman Depan Publik & Mode Pemantau ✅
 ## Tahap 6 — Halaman Depan Publik & Mode Pemantau ✅
 
 - [x] Beranda publik `GET /` (`LandingController` + `landing.blade.php`): latar biru bergradasi + lingkaran kuning, kartu kaca, angka publik (berita/media/isu), tombol **Pemantauan** dan **Masuk sebagai Admin atau Superuser**, tautan Monitoring/Analisis/Saluran Pemantauan. Blok “Backend belum terhubung” dihapus.
@@ -638,6 +829,153 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
+## Revisi — Daftar Kategori Berita Baru ✅
+
+**Permintaan pemilik proyek:** kategori pada halaman data berita diganti menjadi:
+
+`Pemeriksaan` · `Kegiatan BPK` · `Hasil Pemeriksaan` · `Pengelolaan Keuangan Daerah` · `Kelembagaan dan Edukasi Publik` · `Sumber Berita` · `Pengaduan Masyarakat` · `Sosial Media`
+
+- [x] `CategorySeeder` memakai 8 kategori baru (idempoten); **“Semua Kategori”** tetap opsi default filter, bukan data kategori.
+- [x] Migrasi data `2026_09_12_000006_replace_news_categories`: membuat kategori baru, memindahkan berita lama ke kategori pengganti, lalu menghapus 5 kategori seed lama.
+- [x] Pemetaan: Pemeriksaan Keuangan/Pemeriksaan Kinerja → **Pemeriksaan**; PDTT → **Hasil Pemeriksaan**; Kelembagaan → **Kelembagaan dan Edukasi Publik**; Lainnya → **Kegiatan BPK**.
+- [x] Label default filter menjadi **“Semua Kategori”** di Monitoring Berita, Dashboard, dan Trend.
+- [x] Test filter halaman berita memastikan 8 opsi tampil; Foundation/LocalSampleSeeder memakai hitungan 8 kategori.
+- [x] DB dev diverifikasi: 8 kategori baru, 3 berita lama pindah ke “Pemeriksaan”, tidak ada data hilang.
+
+**Bukti:** Pint PASS; **221 passed (1080 assertions)**; `npm run build` sukses; migrasi dev `DONE`.
+
+**Catatan:** migrasi hanya mengganti 5 nama kategori seed lama; kategori kustom lain (bila ada) tidak dihapus. Rollback migrasi data tidak otomatis.
+
+---
+
+## Fitur Pencarian Global ✅
+
+- [x] Form pencarian pada topbar admin/Superuser mengarah ke **`/search`** (placeholder “Cari berita, kategori, isu, lensa…”).
+- [x] `GlobalSearchService` mencari: berita (judul/ringkasan), kategori berita, media, isu, folder Lensa (judul/deskripsi), dokumentasi Lensa (nama/deskripsi), dan pengguna (nama/username/email — **hanya Superuser**).
+- [x] Hasil dikelompokkan (maksimal 5 per grup) dengan total hasil, tautan detail/filter, dan tautan **“Lihat semua”** untuk berita/kategori/pengguna.
+- [x] Berita terhapus tidak muncul; hasil akun tidak pernah tampil untuk Admin.
+- [x] Query kosong menampilkan panduan; tidak ada hasil menampilkan empty state.
+
+**Berkas:** `app/Services/GlobalSearchService.php`, `app/Http/Controllers/GlobalSearchController.php`, `resources/views/search/index.blade.php`, `routes/web.php`, `components/layouts/app.blade.php`, `tests/Feature/Search/GlobalSearchTest.php`
+
+**Bukti:** `vendor\bin\pest` → **227 passed (1111 assertions)**; Pint PASS; `npm run build` sukses.
+
+---
+
+## Rencana Fitur — PWA (Progressive Web App) ⏳
+
+> **Status:** rencana awal, **belum dieksekusi**. Menunggu koreksi/persetujuan pemilik proyek sebelum membuat aset ikon, service worker, atau perubahan layout.
+> **Brief logo (pengganti ikon bawaan):** [`LOGO-PROMPT.md`](LOGO-PROMPT.md) v2 — mencatat bahwa `public/favicon.ico` masih **0 byte (bawaan framework)**, memuat filosofi 7 poin, geometri final 512 px, dan prompt siap pakai untuk mark, maskable, favicon, serta monokrom.
+> **Status aset ikon:** ✅ **sudah dieksekusi** 12 Oktober 2026 — `public/icons/*` + `public/favicon.ico` tersedia dan sudah dipasang di 4 layout. Bentuk mark: **siluet lentera original** (v3) dengan 4 jendela, 1 gold. Yang belum: `manifest.webmanifest`, service worker, dan halaman `/offline`.
+
+### Tujuan
+
+Menjadikan LENTERA dapat **dipasang (installable)** di Android/desktop/iOS dan tetap bisa dibuka saat koneksi terputus untuk **shell aplikasi + halaman publik read-only**. Panel admin tetap mengutamakan keamanan: halaman berisi data privat **tidak** disimpan di cache.
+
+### Ruang lingkup v1
+
+- `manifest.webmanifest`: nama, `short_name`, ikon 192/512 + maskable, `display: standalone`, `theme_color` **#004AAD**, `background_color` **#FFFFFF**, `start_url`.
+- Service worker **vanilla** (tanpa package baru) di root scope `/sw.js`.
+- Cache aset statis (CSS/JS/font/ikon) dan **offline fallback**.
+- Halaman publik (`/`, `/pemantau/*`) memakai **network-first + fallback cache** agar data terbaru diutamakan; admin **network-only**.
+- Banner “Anda sedang offline” + halaman `/offline` bergaya LENTERA.
+- Tombol **Instal Aplikasi** (Alpine + `beforeinstallprompt`) di beranda/login, muncul hanya bila browser mendukung.
+- Update flow: versi cache baru → notifikasi “Versi baru tersedia, muat ulang”.
+- Meta tag iOS (`apple-mobile-web-app-*`) + `theme-color`.
+
+### Strategi cache (usulan)
+
+| Area | Strategi | Alasan |
+| --- | --- | --- |
+| `/build/*`, font, ikon | **Cache-first**, versi berbasis hash | Aset immutable, mempercepat muat |
+| `/offline` | **Precache** saat install | Fallback wajib tersedia |
+| `/` dan `/pemantau/*` | **Network-first**, fallback cache + banner offline | Data publik tetap segar; tetap bisa dibaca saat offline |
+| `/login`, `/logout`, `/dashboard`, `/news*`, `/categories*`, `/users*`, `/search*`, `/lensa*`, `/clustering*` | **Network-only** (tanpa cache) | Data privat/aksi tulis tidak boleh tersimpan di perangkat |
+| `/lensa/documents/*/file`, `/news/export` | **Network-only** | Berkas privat/unduhan tidak di-cache |
+| Request non-GET, non-same-origin, ber-`Authorization` | **Bypass** | Hindari kebocoran/aksi tak terduga |
+
+- Cache diberi prefix versi (`lentera-v1-*`); cache lama dihapus saat `activate`.
+- `skipWaiting` + `clients.claim` untuk pembaruan; halaman menampilkan tombol reload.
+- Logout tidak perlu menghapus cache privat karena halaman privat **tidak pernah** di-cache; tetap sediakan pesan `CLEAR_CACHES` untuk berjaga-jaga.
+
+### Keamanan & privasi
+
+- **Jangan cache HTML admin**, email pengguna, berkas Lensa privat, atau respons ekspor.
+- Service worker hanya menangani **GET same-origin**; request tulis langsung ke jaringan.
+- CSP diperbarui: `worker-src 'self'` dan `manifest-src 'self'`; tidak ada worker dari origin lain.
+- HTTPS wajib di produksi (service worker butuh secure context); `localhost` tetap dianggap aman untuk dev.
+- Cache publik hanya berisi halaman read-only; tombol aksi tidak tersedia di halaman pemantau.
+
+### Aset & berkas usulan
+
+| Area | Berkas |
+| --- | --- |
+| Manifest | `public/manifest.webmanifest` |
+| Service worker | `public/sw.js` |
+| Ikon | `public/icons/icon-192.png`, `icon-512.png`, `maskable-512.png`, `apple-touch-icon.png` (dibuat dari mark 4 titik LENTERA) |
+| Offline | `resources/views/offline.blade.php` + rute `GET /offline` |
+| Registrasi/UX | `resources/js/pwa.js` (register SW, update toast, install prompt, deteksi online/offline) |
+| Layout | `components/layouts/{app,guest,monitor}.blade.php`, `landing.blade.php` (manifest, theme-color, apple meta, `@vite` pwa) |
+| CSP | `app/Http/Middleware/AddSecurityHeaders.php` (`worker-src`, `manifest-src`) |
+| Test | `tests/Feature/Pwa/PwaTest.php` |
+| Dokumentasi | `README.md`, `PROGRESS.md` (PRD setelah disetujui) |
+
+### Rute usulan
+
+```text
+GET /offline                     halaman fallback offline (publik)
+GET /manifest.webmanifest        manifest PWA (static file di public/)
+GET /sw.js                       service worker (static file di public/, scope root)
+```
+
+### Rencana pengerjaan bertahap
+
+| Tahap | Isi |
+| --- | --- |
+| **11a** | Manifest + ikon + meta tag + halaman `/offline` + test |
+| **11b** | Service worker (cache aset, network-first publik, bypass privat), registrasi, update toast |
+| **11c** | Install prompt, banner offline, CSP `worker-src`/`manifest-src`, QA Lighthouse/manual, README/PROGRESS |
+
+### Test & QA usulan
+
+- Feature test: `/offline` 200; `manifest.webmanifest` 200 + `application/manifest+json`; `sw.js` 200 + `application/javascript` + `Cache-Control: no-cache`; layout publik/admin memuat `<link rel="manifest">` dan `theme-color`; CSP memuat `worker-src`.
+- Pemeriksaan service worker butuh browser: Lighthouse (PWA/installable), DevTools → Application → Service Workers/Cache Storage, uji offline dengan Network throttling.
+- Tidak ada akses Chrome otomatis di lingkungan saat ini → QA browser dilakukan manual, atau menyusul Playwright/Dusk.
+
+### Asumsi sementara
+
+1. `start_url` = `/` (beranda publik) agar aman untuk semua peran; admin masuk lewat tombol login.
+2. Hanya halaman **publik/pemantau read-only** yang tersedia offline; admin selalu butuh jaringan.
+3. Ikon PWA memakai **siluet lentera** (v3: cincin, tudung, badan, alas, 4 jendela, 1 jendela gold) dengan latar `#004AAD`; asetnya sudah tersedia di `public/icons/`.
+4. Tidak menggunakan package PWA tambahan (manifest & service worker vanilla).
+5. Tidak ada push notification/background sync pada v1.
+
+### Pertanyaan untuk pemilik proyek
+
+1. `start_url` PWA sebaiknya **beranda publik** (`/`), **mode pemantau** (`/pemantau`), atau halaman lain?
+2. Apakah halaman **pemantau** perlu bisa dibuka **offline** (data terakhir), atau cukup shell + halaman offline saja?
+3. Tombol **Instal Aplikasi** cukup di beranda/login, atau juga di panel admin?
+4. Perlukan **push notification** (mis. berita baru/tindak lanjut) di masa depan? (v1: tidak)
+5. ~~Setuju ikon PNG dibuat dari mark LENTERA (4 titik) dengan latar biru `#004AAD` + aksen kuning `#FDB715`?~~ ✅ **Sudah diputuskan & dieksekusi:** siluet lentera original (v3) — lihat §Logo & Ikon Aplikasi.
+6. Perlukan cache halaman **berita publik** (arsip/detail) saat offline, atau cukup halaman offline?
+
+### Definition of Done (usulan)
+
+- Aplikasi lolos **installability** (manifest + ikon + service worker + HTTPS/localhost).
+- Saat offline: aset shell dimuat, halaman publik terakhir dapat dibuka (bila disetujui), dan halaman admin menampilkan fallback `/offline` tanpa membocorkan data.
+- Cache Storage **tidak** berisi halaman admin, respons ekspor, atau berkas Lensa privat.
+- Banner offline muncul/hilang otomatis; update service worker memberi notifikasi muat ulang.
+- Test feature PWA lulus, Pint/Pest/build/smoke standar tetap lulus, README/PROGRESS diperbarui.
+
+### Di luar cakupan v1
+
+- Push notification, background sync, offline write/upload.
+- Install pada iOS dengan prompt kustom (Safari memakai “Add to Home Screen” manual).
+- Cache data admin/privat atau pencarian offline.
+- PWA untuk halaman login (login tetap online).
+
+---
+
 ## Pengembangan Lanjutan (opsional)
 
 Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
@@ -645,6 +983,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 - Uji browser end-to-end (Playwright/Dusk) — butuh dependency baru.
 - CSP berbasis nonce untuk menghapus `'unsafe-inline'`/`'unsafe-eval'` (perlu refactor skrip inline & build Alpine).
 - Reset kata sandi mandiri — di luar cakupan PRD v1.
+- **LENSA lanjutan:** multi-file/galeri per kegiatan, tampilan read-only untuk Pemantau, pencarian/pindah folder, halaman kelola kategori, thumbnail video otomatis.
 
 ---
 
@@ -682,19 +1021,26 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 28 | Header keamanan | `AddSecurityHeaders` global: nosniff, XFO DENY, Referrer-Policy, Permissions-Policy, COOP, HSTS saat HTTPS, CSP (unsafe-inline/eval untuk Alpine & Chart inline); origin Vite dev hanya di `local` |
 | 29 | Throttle clustering | `POST /clustering` maksimal **5 percobaan/menit** per akun+IP |
 | 30 | Font & motion | Instrument Sans self-host di `resources/fonts`; `public-motion.js` (GSAP/Motion/Lenis) hanya di layout publik/guest/pemantau |
+| 31 | LENSA — struktur | Tabel `lensa_categories`, `lensa_folders` (judul unik per tahun+bulan), `lensa_documents`; **satu file per entri** |
+| 32 | LENSA — akses | Hanya Superuser & Admin; Pemantau/publik belum bisa melihat |
+| 33 | LENSA — berkas | Disk privat `local`, nama UUID, MIME divalidasi server, foto ≤10 MB / video ≤50 MB, route file ber-auth + Range |
+| 34 | LENSA — hapus | Folder hanya bisa dihapus bila kosong; hapus dokumentasi ikut menghapus berkas |
+| 35 | LENSA — kategori | Ditambah dari modal form dokumentasi (nama unik); belum ada halaman kelola kategori |
+| 36 | Kategori berita | Daftar baru: Pemeriksaan, Kegiatan BPK, Hasil Pemeriksaan, Pengelolaan Keuangan Daerah, Kelembagaan dan Edukasi Publik, Sumber Berita, Pengaduan Masyarakat, Sosial Media; migrasi memetakan 5 kategori lama; “Semua Kategori” hanya opsi filter |
+| 37 | Pencarian global | `/search` di topbar admin/Superuser; berita/kategori/media/isu/folder & dokumentasi Lensa; akun hanya untuk Superuser; maks 5 hasil per grup + “Lihat semua” |
 
 ---
 
-## Inventaris Test (186 test / 899 asersi)
+## Inventaris Test (227 test / 1111 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
 | `tests/Feature/Auth/AuthenticationTest.php` | 16 | Guest ditolak, layar login, login username admin/superuser (case-insensitive), email ditolak, kredensial salah, wajib isi, throttle 5×, logout, beranda publik di `/` |
-| `tests/Feature/Auth/RoleAccessTest.php` | 5 | Superuser buka `/users` 200, Admin 403, guest redirect, menu hanya Superuser, cast enum |
-| `tests/Feature/FoundationTest.php` | 3 | TZ + locale, seeder 1 superuser + 1 admin + 5 kategori, idempoten |
+| `tests/Feature/Auth/RoleAccessTest.php` | 6 | Superuser buka `/users` 200, Admin 403, guest redirect, menu hanya Superuser, **keterangan akun login di bawah brand sidebar**, cast enum |
+| `tests/Feature/FoundationTest.php` | 3 | TZ + locale, seeder 1 superuser + 1 admin + 8 kategori baru, idempoten |
 | `tests/Feature/NewsModelTest.php` | 5 | Relasi berita, soft delete, `url_hash` unik, isu nullable, pivot clustering |
 | `tests/Feature/News/NewsCrudTest.php` | 27 | CRUD, media/isu dipakai ulang, 13 kasus validasi, URL ganda, tawaran restore, force delete, guard guest |
-| `tests/Feature/News/NewsIndexTest.php` | 6 | Urutan & 20/halaman, cari judul+ringkasan, filter, paginasi bawa filter, sembunyikan terhapus, empty state |
+| `tests/Feature/News/NewsIndexTest.php` | 7 | Urutan & 20/halaman, cari judul+ringkasan, filter, paginasi bawa filter, sembunyikan terhapus, empty state, **opsi 8 kategori baru + “Semua Kategori”** |
 | `tests/Feature/News/NewsExportTest.php` | 3 | Ekspor sesuai filter + header CSV, formula injection, tanpa berita terhapus |
 | `tests/Feature/Category/CategoryCrudTest.php` | 11 | Daftar + jumlah pemakai, tambah (spasi dirapikan), nama duplikat, validasi, ubah, hapus, **hapus ditolak bila terpakai**, akses dua peran, menu sidebar, guard guest |
 | `tests/Feature/Dashboard/DashboardStatsTest.php` | 9 | Metrik hanya berita aktif, filter tanggal/media/kategori/isu, seri 12 bulan, distribusi kategori + persentase, top isu/media, 10 terbaru, kanvas grafik, empty state, guard guest |
@@ -707,6 +1053,9 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | `tests/Feature/User/UserStatusTest.php` | 12 | Akun aktif default, nonaktifkan/aktifkan, larangan mengubah status sendiri, penjagaan Superuser aktif terakhir, login akun nonaktif ditolak, sesi dicabut, badge & tombol status, admin 403, guest redirect, validasi payload |
 | `tests/Feature/Seeders/LocalSampleSeederTest.php` | 5 | 3 berita contoh milik admin + media/isu, tidak berjalan di `production`, idempoten saat dijalankan 2×, tidak dipanggil `DatabaseSeeder`, berhenti aman tanpa akun |
 | `tests/Feature/Security/SecurityAuditTest.php` | 12 | Matrix otorisasi guest/admin/superuser, aksi tulis guest tertutup tanpa perubahan data, pemantau read-only tanpa data internal, XSS ter-escape (judul/ringkasan/kategori/nama akun), hash sandi tidak dirender, over-posting diabaikan, URL non-http ditolak, CSV injection, hapus permanen hanya berita ter-soft delete, **header keamanan + CSP** |
+| `tests/Feature/Lensa/LensaFolderTest.php` | 19 | Guard guest, akses dua peran + menu, rentang tahun 2000–sekarang, ringkasan 12 bulan, tahun default/validasi, isolasi folder per bulan, CRUD folder, judul unik per periode, penjagaan hapus folder berisi dokumentasi, tambah kategori + preselect, duplikat kategori, validasi folder |
+| `tests/Feature/Lensa/LensaDocumentTest.php` | 14 | Upload foto & video MP4, berkas privat hanya untuk user login, 404 berkas hilang, validasi field/tipe/ukuran/tanggal/kategori, update tanpa ganti file, ganti file + hapus lama, hapus dokumentasi + file, tampilan folder, Range video |
+| `tests/Feature/Search/GlobalSearchTest.php` | 6 | Guard guest, form topbar, pencarian berita/kategori/media/isu/Lensa untuk Admin tanpa akun, pencarian ringkasan, akun hanya Superuser, prompt kosong & empty state |
 
 ---
 
@@ -737,6 +1086,11 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 12 Sep 2026 | **Tahap 8a–8b:** 5 berita terbaru di beranda publik + halaman **Berita Terhapus** (`/news/trash`) dengan pulihkan & hapus permanen sesuai peran | **172 test lulus (834 asersi)**, build sukses, smoke HTTP 9/9 |
 | 12 Sep 2026 | **Tahap 8c:** nonaktifkan akun (`users.is_active`, toggle di `/users`, login ditolak, middleware `EnsureUserIsActive` mencabut sesi) | **184 test lulus (876 asersi)**, smoke HTTP 11/11 |
 | 12 Sep 2026 | **Tahap 9a–9c:** header keamanan + throttle clustering, self-host font, dan GSAP/Motion/Lenis khusus halaman publik | **186 test lulus (899 assertions)**, build sukses, smoke header/font/motion |
+| 12 Sep 2026 | **Tahap 10:** fitur **LENSA** — galeri dokumentasi per tahun/bulan, folder, kategori kegiatan, upload foto/video privat, file ber-auth + Range | **221 test lulus (1080 assertions)**, build sukses, smoke HTTP 14/14 |
+| 12 Sep 2026 | Revisi UI: keterangan **“Masuk sebagai {nama} · {peran}”** di bawah brand LENTERA pada sidebar admin/Superuser | Test sidebar lulus, build sukses |
+| 12 Sep 2026 | **Revisi kategori berita:** 8 kategori baru, migrasi pemetaan berita lama, label default “Semua Kategori” | **221 test lulus (1080 assertions)**, build sukses |
+| 12 Sep 2026 | **Pencarian global:** topbar `/search` untuk berita, kategori, media, isu, Lensa, dan akun (Superuser) | **227 test lulus (1111 assertions)**, build sukses |
+| 12 Okt 2026 | **Logo & ikon aplikasi:** arah diubah ke **siluet lentera original** (cincin, tudung, badan, alas, 4 jendela, 1 gold) — referensi stock tidak dipakai; 7 PNG + `favicon.ico` dirender via PHP GD, mark UI jadi inline SVG lentera, `<link rel="icon">` di 4 layout | **227 test lulus (1111 assertions)**, build CSS 59,87 kB, smoke ikon 6/6 |
 
 ---
 
@@ -768,3 +1122,4 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 24. **Status akun (Tahap 8c):** `users.is_active` default `true`; middleware `EnsureUserIsActive` (grup `web`) mencabut sesi akun nonaktif pada request berikutnya. Login akun nonaktif ditolak dengan pesan di `/login`, dan Superuser tidak bisa menonaktifkan akun sendiri atau Superuser aktif terakhir. Toggle hanya lewat `PATCH /users/{id}/status` (Superuser); Admin mendapat 403.
 25. **Motion publik (Tahap 9c):** gunakan atribut `data-motion-hero` + `data-motion-item` (GSAP `from`), `data-motion-reveal` (Motion `inView`), dan Lenis untuk smooth scroll. Jangan menambahkan animasi pada tabel/grafik data dan jangan memuat `public-motion.js` di layout admin.
 26. **`public/hot` basi:** bila setelah `npm run dev` dihentikan tampilan kehilangan CSS/JS, hapus `public/hot` atau jalankan `npm run build`. File ini tidak masuk git (di-ignore).
+27. **LENSA (Tahap 10):** berkas dokumentasi disimpan di disk **privat** (`storage/app/private/lensa/{tahun}/{bulan}/{folder}`) dan disajikan lewat route ber-auth dengan dukungan Range. Satu file per entri; foto ≤10 MB, video ≤50 MB; `application/mp4` dinormalisasi ke `video/mp4`. Folder berisi dokumentasi tidak bisa dihapus. Kategori ditambah dari modal (halaman dimuat ulang). Pastikan `upload_max_filesize` dan `post_max_size` PHP ≥ 50 MB untuk video.

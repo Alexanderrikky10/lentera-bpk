@@ -11,7 +11,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 function makeNews(User $user, string $url = 'https://example.com/berita-1'): News
 {
     $media = Media::firstOrCreate(['name' => 'Pontianak Post']);
-    $category = Category::firstOrCreate(['name' => 'Pemeriksaan Keuangan']);
+    $category = Category::firstOrCreate(['name' => 'Pemeriksaan']);
     $issue = Issue::firstOrCreate(['name' => 'Dana Desa']);
 
     return News::create([
@@ -33,7 +33,7 @@ it('relates news to media, category, issue, and creator', function () {
     $news = makeNews($user);
 
     expect($news->media->name)->toBe('Pontianak Post')
-        ->and($news->category->name)->toBe('Pemeriksaan Keuangan')
+        ->and($news->category->name)->toBe('Pemeriksaan')
         ->and($news->issue->name)->toBe('Dana Desa')
         ->and($news->creator->is($user))->toBeTrue()
         ->and($news->published_at->toDateString())->toBe('2026-08-01');

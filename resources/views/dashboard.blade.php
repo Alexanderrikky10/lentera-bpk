@@ -45,7 +45,7 @@
             <div>
                 <label for="category_id" class="label">Kategori</label>
                 <select id="category_id" name="category_id" class="field">
-                    <option value="">Semua kategori</option>
+                    <option value="">Semua Kategori</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category->id }}" @selected((string) ($filters['category_id'] ?? '') === (string) $category->id)>
                             {{ $category->name }}

@@ -20,6 +20,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
     <title>{{ $title ? $title.' — '.config('app.name') : config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -27,14 +31,37 @@
     <div class="shell">
         <aside class="hidden w-64 shrink-0 flex-col border-r border-line px-4 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
             <div class="flex items-center gap-2.5 px-1">
-                <span class="grid h-9 w-9 shrink-0 grid-cols-2 gap-[3px] rounded-[10px] bg-brand p-[7px]">
-                    <span class="rounded-[2px] bg-white"></span>
-                    <span class="rounded-[2px] bg-white/70"></span>
-                    <span class="rounded-[2px] bg-white/70"></span>
-                    <span class="rounded-[2px] bg-white"></span>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand p-[5px]">
+                    <svg viewBox="96 40 320 460" class="h-full w-full" aria-hidden="true" focusable="false">
+                        <defs>
+                            <mask id="lentera-mark-app">
+                                <rect x="96" y="40" width="320" height="460" fill="#fff"/>
+                                <circle cx="256" cy="92" r="24" fill="#000"/>
+                                <rect x="136" y="196" width="240" height="232" rx="24" fill="#000"/>
+                            </mask>
+                        </defs>
+                        <g fill="#ffffff" mask="url(#lentera-mark-app)">
+                            <circle cx="256" cy="92" r="44"/>
+                            <rect x="184" y="124" width="144" height="40" rx="12"/>
+                            <rect x="104" y="164" width="304" height="296" rx="44"/>
+                            <rect x="152" y="460" width="208" height="32" rx="12"/>
+                        </g>
+                        <rect x="144" y="200" width="84" height="84" rx="14" fill="#FDB715"/>
+                        <rect x="284" y="200" width="84" height="84" rx="14" fill="#ffffff"/>
+                        <rect x="144" y="340" width="84" height="84" rx="14" fill="#ffffff"/>
+                        <rect x="284" y="340" width="84" height="84" rx="14" fill="#ffffff"/>
+                    </svg>
                 </span>
                 <span class="text-[15px] font-bold tracking-tight text-ink">LENTERA</span>
             </div>
+
+            <p class="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-muted-soft">
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2f8f5b]"></span>
+                <span class="truncate">
+                    Masuk sebagai <span class="font-semibold text-ink">{{ $user?->name }}</span>
+                    · {{ $user?->role?->label() }}
+                </span>
+            </p>
 
             <div class="mt-5 flex items-center gap-2.5 rounded-xl bg-ink px-3 py-2.5 text-white">
                 <svg class="h-4 w-4 shrink-0 text-white/70" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
@@ -85,7 +112,12 @@
                     Clustering
                 </x-nav-link>
 
-                {{-- __SISA__ --}}
+                <x-nav-link :href="route('lensa.index')" :active="request()->routeIs('lensa.*')">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                    </svg>
+                    Lensa
+                </x-nav-link>
             </nav>
 
             <p class="mt-5 px-1 text-[11px] font-semibold uppercase tracking-widest text-muted-soft">Pengaturan</p>
@@ -149,8 +181,9 @@
                 <div class="flex items-center gap-2">
                     <form
                         method="GET"
-                        action="{{ route('news.index') }}"
+                        action="{{ route('search.index') }}"
                         class="hidden items-center gap-2 rounded-xl border border-black/10 px-3 py-2 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 md:flex"
+                        role="search"
                     >
                         <svg class="h-4 w-4 text-muted-soft" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
@@ -158,8 +191,9 @@
                         <input
                             type="search"
                             name="q"
-                            value="{{ request()->routeIs('news.*') ? request('q') : '' }}"
-                            placeholder="Cari berita…"
+                            value="{{ request()->routeIs('search.*', 'news.*') ? request('q') : '' }}"
+                            placeholder="Cari berita, kategori, isu, lensa…"
+                            aria-label="Pencarian global"
                             class="w-36 bg-transparent text-[13px] text-ink placeholder:text-muted-soft focus:outline-none sm:w-48"
                         >
                     </form>
@@ -189,6 +223,9 @@
                 </x-nav-link>
                 <x-nav-link :href="route('clustering.index')" :active="request()->routeIs('clustering.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
                     Clustering
+                </x-nav-link>
+                <x-nav-link :href="route('lensa.index')" :active="request()->routeIs('lensa.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
+                    Lensa
                 </x-nav-link>
 
                 <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
