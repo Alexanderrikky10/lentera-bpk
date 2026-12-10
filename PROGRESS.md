@@ -4,10 +4,10 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Oktober 2026 (LENSA untuk Pemantau)
-**Test terakhir:** `248 passed (1196 assertions)` — `vendor\bin\pest`
-**Smoke test terakhir:** Publik tanpa login: `/pemantau/lensa`, bulan, folder → 200; folder memuat dokumentasi tanpa tombol tulis; berkas publik 200 `image/png` — 6/6
-**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA (admin + **pemantau**) + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom + kelola kategori Lensa selesai
+**Terakhir diperbarui:** 12 Oktober 2026 (Pencarian global — lihat semua)
+**Test terakhir:** `254 passed (1225 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** Pencarian: `/search?q=a` 200 dengan "Lihat semua hasil", `type=media` 200, `type=user` 200 (Superuser), `type=ngawur` 404 halaman kustom — 4/4
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA (admin + **pemantau**) + revisi kategori + pencarian global (ringkasan + **halaman lengkap terpaginasikan**) + logo & ikon aplikasi + halaman error kustom + kelola kategori Lensa selesai
 **Rencana berikutnya:** Tahap 11 — **PWA (installable + offline shell)** · ⏳ menunggu persetujuan (aset ikon sudah siap)
 
 ---
@@ -41,6 +41,7 @@
 | — | **Halaman error kustom** — 403 · 404 · 419 · 429 · 500 · 503 | ✅ **Selesai** | 6 test baru + smoke 404 7/7 |
 | — | **LENSA — kategori kegiatan** — halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload | ✅ **Selesai** | 9 test baru + smoke AJAX 6/6 |
 | — | **LENSA untuk Pemantau** — galeri publik read-only (bulan, folder, berkas) | ✅ **Selesai** | 6 test baru + smoke publik 6/6 |
+| — | **Pencarian global — “Lihat semua”** — halaman hasil per tipe + paginasi untuk media, isu, dan Lensa | ✅ **Selesai** | 6 test baru + smoke 4/4 |
 | 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ⏳ **Menunggu persetujuan** | Rencana lengkap di bagian *Rencana Fitur — PWA*; belum ada kode |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
@@ -330,6 +331,36 @@ POST   /lensa/categories                         lensa.categories.store
 - Smoke publik **tanpa login** (6/6): `/pemantau/lensa?year=2026` **200**, `/pemantau/lensa/2026/10` **200**, `/pemantau/lensa/folders/5` **200** dan memuat "Foto Uji Monitor" — "Tambah Dokumentasi"/"Ubah Folder"/"Hapus" **false**; berkas `/pemantau/lensa/documents/3/file` **200 `image/png`** (2.827 byte); data uji dibersihkan (`cleaned`)
 
 **Catatan:** berkas kini dapat diakses publik (sesuai sifat mode pemantau). Halaman publik hanya menampilkan dokumentasi yang memang ada di folder; tidak ada data pengguna, ekspor, atau tautan ke area admin.
+
+---
+
+## Pencarian Global — “Lihat Semua” & Paginasi ✅
+
+**Latar belakang:** halaman `/search` hanya menampilkan 5 hasil per grup, dan tautan “Lihat semua” baru tersedia untuk berita, kategori, dan pengguna. Media, isu, folder Lensa, dan dokumentasi Lensa tidak punya daftar lengkap.
+
+- [x] **Semua grup** kini punya tautan “Lihat semua”
+- [x] Halaman hasil per tipe: `/search?q=…&type=media|issue|lensa_folder|lensa_document` — 20 baris/halaman; paginasi membawa `q` & `type` (`withQueryString`)
+- [x] Berita, kategori, dan pengguna tetap memakai halaman administrasinya (sudah terpaginasikan dan punya filter)
+- [x] Tipe akun (`user`) hanya untuk Superuser: Admin mendapat **403** (halaman error kustom) dan tautannya tidak pernah tampil
+- [x] Tipe tidak dikenal → **404**; kata kunci kosong dengan `type` → redirect ke `/search`
+- [x] Komponen `x-search-result-item` dipakai bersama oleh ringkasan dan halaman lengkap (satu sumber markup)
+- [x] Test baru `SearchPaginationTest` (6 test)
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Service | `app/Services/GlobalSearchService.php` (`TYPES`, `query()`, `decorate()`, `paginate()`, `label()`, `viewAllUrl()`) |
+| Controller | `app/Http/Controllers/GlobalSearchController.php` (validasi `type`, guard 403/404, redirect) |
+| View | `resources/views/search/index.blade.php`, `resources/views/components/search-result-item.blade.php` |
+| Test | `tests/Feature/Search/SearchPaginationTest.php` |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS (122 berkas); `vendor\bin\pest` → **254 passed (1225 assertions)**
+- `npm run build` → CSS `app-BHdd50l8.css` **57,97 kB**
+- Smoke HTTP (4/4): `/search?q=a` **200** memuat “Lihat semua hasil”; `/search?q=a&type=media` **200** memuat “Semua hasil”; `/search?q=a&type=user` **200** (Superuser); `/search?q=a&type=ngawur` **404** dengan halaman error kustom
+- Test paginasi: 25 media → halaman 1 berisi **20** baris, halaman 2 berisi **5** baris, urutan nama konsisten
 
 ---
 
@@ -953,7 +984,7 @@ php artisan serve                    # jalankan aplikasi
 
 - [x] Form pencarian pada topbar admin/Superuser mengarah ke **`/search`** (placeholder “Cari berita, kategori, isu, lensa…”).
 - [x] `GlobalSearchService` mencari: berita (judul/ringkasan), kategori berita, media, isu, folder Lensa (judul/deskripsi), dokumentasi Lensa (nama/deskripsi), dan pengguna (nama/username/email — **hanya Superuser**).
-- [x] Hasil dikelompokkan (maksimal 5 per grup) dengan total hasil, tautan detail/filter, dan tautan **“Lihat semua”** untuk berita/kategori/pengguna.
+- [x] Hasil dikelompokkan (maksimal 5 per grup) dengan total hasil, tautan detail/filter, dan tautan **“Lihat semua”** untuk **semua grup** (berita/kategori/pengguna ke halaman administrasinya; media, isu, dan Lensa ke halaman hasil terpaginasikan `?type=…`).
 - [x] Berita terhapus tidak muncul; hasil akun tidak pernah tampil untuk Admin.
 - [x] Query kosong menampilkan panduan; tidak ada hasil menampilkan empty state.
 
@@ -1128,11 +1159,11 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 34 | LENSA — hapus | Folder hanya bisa dihapus bila kosong; hapus dokumentasi ikut menghapus berkas |
 | 35 | LENSA — kategori | Ditambah dari modal form dokumentasi (nama unik); belum ada halaman kelola kategori |
 | 36 | Kategori berita | Daftar baru: Pemeriksaan, Kegiatan BPK, Hasil Pemeriksaan, Pengelolaan Keuangan Daerah, Kelembagaan dan Edukasi Publik, Sumber Berita, Pengaduan Masyarakat, Sosial Media; migrasi memetakan 5 kategori lama; “Semua Kategori” hanya opsi filter |
-| 37 | Pencarian global | `/search` di topbar admin/Superuser; berita/kategori/media/isu/folder & dokumentasi Lensa; akun hanya untuk Superuser; maks 5 hasil per grup + “Lihat semua” |
+| 37 | Pencarian global | `/search` di topbar admin/Superuser; berita/kategori/media/isu/folder & dokumentasi Lensa; akun hanya untuk Superuser; maks 5 hasil per grup + “Lihat semua” ke halaman lengkap terpaginasikan |
 
 ---
 
-## Inventaris Test (248 test / 1196 asersi)
+## Inventaris Test (254 test / 1225 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -1160,6 +1191,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | `tests/Feature/ErrorPagesTest.php` | 6 | 404 URL tak dikenal, 403 peran tidak berhak, 419 render view, 429 dari throttle route, 500 tanpa membocorkan pesan exception, 503 layanan tidak tersedia |
 | `tests/Feature/Lensa/LensaCategoryTest.php` | 9 | Guard guest, daftar + jumlah pemakaian (admin & superuser), pencarian, ubah nama + normalisasi spasi, unik abaikan diri sendiri, hapus kategori tak terpakai, hapus ditolak bila terpakai, tambah via AJAX 201, error validasi JSON 422 |
 | `tests/Feature/Lensa/LensaMonitorTest.php` | 6 | Galeri publik tanpa aksi tulis & tanpa nama pengarsip, empty state periode kosong, menu Lensa di layout pemantau, berkas publik 200, berkas hilang 404, rute berkas admin tetap butuh login |
+| `tests/Feature/Search/SearchPaginationTest.php` | 6 | Tautan “Lihat semua” semua grup, paginasi media 20/halaman (25 data), tipe akun hanya Superuser (403 untuk Admin), tipe tidak dikenal 404, kata kunci kosong redirect, empty state per tipe |
 
 ---
 
@@ -1198,6 +1230,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 12 Okt 2026 | **Halaman error kustom:** layout `x-layouts.error` + 403/404/419/429/500/503, `noindex`, 500 tanpa membocorkan pesan exception | **233 test lulus (1132 assertions)**, build CSS 59,04 kB, smoke 404 7/7 |
 | 12 Okt 2026 | **LENSA — kategori kegiatan:** halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload, guard hapus kategori terpakai, build CSS stabil 57,97 kB | **242 test lulus (1167 assertions)**, smoke AJAX 6/6 |
 | 12 Okt 2026 | **LENSA untuk Pemantau:** galeri publik read-only (bulan, folder, berkas dengan Range), menu pemantau, tanpa aksi tulis & tanpa nama pengarsip | **248 test lulus (1196 assertions)**, smoke publik 6/6 |
+| 12 Okt 2026 | **Pencarian global — lihat semua:** halaman hasil per tipe `?type=` untuk media/isu/Lensa dengan paginasi 20/halaman, tipe akun hanya Superuser, komponen hasil bersama | **254 test lulus (1225 assertions)**, smoke 4/4 |
 
 ---
 

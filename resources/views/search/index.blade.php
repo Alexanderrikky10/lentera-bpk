@@ -1,8 +1,41 @@
 <x-layouts.app
     title="Pencarian"
-    :subtitle="$q !== '' ? 'Hasil untuk “'.$q.'”' : 'Cari di seluruh arsip dan dokumentasi'"
+    :subtitle="$type !== null
+        ? 'Hasil '.strtolower($typeLabel).' untuk “'.$q.'”'
+        : ($q !== '' ? 'Hasil untuk “'.$q.'”' : 'Cari di seluruh arsip dan dokumentasi')"
 >
-    @if ($q === '')
+    @if ($type !== null)
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[12.5px] text-muted-soft">
+                <span class="font-semibold text-ink">{{ number_format($items->total(), 0, ',', '.') }}</span>
+                hasil {{ strtolower($typeLabel) }} untuk
+                “<span class="font-semibold text-ink">{{ $q }}</span>”
+            </p>
+
+            <a href="{{ route('search.index', ['q' => $q]) }}" class="btn-secondary">← Semua hasil</a>
+        </div>
+
+        <x-card>
+            @if ($items->isEmpty())
+                <x-empty-state
+                    title="Tidak ada hasil"
+                    :description="'Tidak ditemukan '.strtolower($typeLabel).' yang cocok dengan “'.$q.'”.'"
+                />
+            @else
+                <ul class="divide-y divide-line">
+                    @foreach ($items as $item)
+                        <li class="py-3 first:pt-0 last:pb-0">
+                            <x-search-result-item :type="$type" :item="$item" />
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="mt-4">
+                    {{ $items->links() }}
+                </div>
+            @endif
+        </x-card>
+    @elseif ($q === '')
         <x-card>
             <x-empty-state
                 title="Mulai pencarian"
@@ -28,69 +61,7 @@
                     <ul class="divide-y divide-line">
                         @foreach ($group['items'] as $item)
                             <li class="py-3 first:pt-0 last:pb-0">
-                                @switch($group['key'])
-                                    @case('news')
-                                        <a href="{{ route('news.show', $item) }}" class="font-semibold text-ink hover:text-brand">
-                                            {{ $item->title }}
-                                        </a>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">
-                                            {{ $item->published_at?->format('d/m/Y') }}
-                                            · {{ $item->media?->name }}
-                                            · {{ $item->category?->name }}
-                                        </p>
-                                        @break
-
-                                    @case('category')
-                                        <a href="{{ route('news.index', ['category_id' => $item->id]) }}" class="font-semibold text-ink hover:text-brand">
-                                            {{ $item->name }}
-                                        </a>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">Lihat berita dengan kategori ini</p>
-                                        @break
-
-                                    @case('media')
-                                        <a href="{{ route('news.index', ['media_id' => $item->id]) }}" class="font-semibold text-ink hover:text-brand">
-                                            {{ $item->name }}
-                                        </a>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">Lihat berita dari media ini</p>
-                                        @break
-
-                                    @case('issue')
-                                        <a href="{{ route('news.index', ['issue_id' => $item->id]) }}" class="font-semibold text-ink hover:text-brand">
-                                            {{ $item->name }}
-                                        </a>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">Lihat berita dengan isu ini</p>
-                                        @break
-
-                                    @case('lensa_folder')
-                                        <a href="{{ route('lensa.folders.show', $item) }}" class="font-semibold text-ink hover:text-brand">
-                                            {{ $item->title }}
-                                        </a>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">
-                                            {{ $item->periodLabel() }} · {{ $item->documents_count }} dokumentasi
-                                        </p>
-                                        @break
-
-                                    @case('lensa_document')
-                                        <a href="{{ route('lensa.documents.edit', $item) }}" class="font-semibold text-ink hover:text-brand">
-                                            {{ $item->name }}
-                                        </a>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">
-                                            {{ $item->category?->name }} · {{ $item->folder?->title }}
-                                            · {{ $item->activity_date?->format('d/m/Y') }}
-                                        </p>
-                                        @break
-
-                                    @case('user')
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <a href="{{ route('users.edit', $item) }}" class="font-semibold text-ink hover:text-brand">
-                                                {{ $item->name }}
-                                            </a>
-                                            <x-badge :tone="$item->isSuperuser() ? 'brand' : 'neutral'">{{ $item->role->label() }}</x-badge>
-                                            <x-badge :tone="$item->is_active ? 'mint' : 'peach'">{{ $item->is_active ? 'Aktif' : 'Nonaktif' }}</x-badge>
-                                        </div>
-                                        <p class="mt-1 text-[11.5px] text-muted-soft">{{ $item->username }} · {{ $item->email }}</p>
-                                        @break
-                                @endswitch
+                                <x-search-result-item :type="$group['key']" :item="$item" />
                             </li>
                         @endforeach
                     </ul>
