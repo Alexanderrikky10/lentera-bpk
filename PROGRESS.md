@@ -4,10 +4,10 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Oktober 2026 (Halaman error kustom)
-**Test terakhir:** `233 passed (1132 assertions)` — `vendor\bin\pest`
-**Smoke test terakhir:** Error 404: status 404, memuat "Halaman tidak ditemukan", kode 404, LENTERA, tombol Beranda/Masuk, `noindex` — 7/7
-**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom selesai
+**Terakhir diperbarui:** 12 Oktober 2026 (LENSA — kategori kegiatan)
+**Test terakhir:** `242 passed (1167 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** LENSA kategori: halaman 200, AJAX tambah kategori 201, hapus 302, data uji bersih (0) — 6/6
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom + **kelola kategori Lensa** selesai
 **Rencana berikutnya:** Tahap 11 — **PWA (installable + offline shell)** · ⏳ menunggu persetujuan (aset ikon sudah siap)
 
 ---
@@ -39,6 +39,7 @@
 | 10 | **LENSA — Galeri dokumentasi** (upload foto/video per bulan, folder, kategori kegiatan) | ✅ **Selesai** | 32 test baru + smoke 14/14 |
 | — | **Logo & ikon aplikasi** — siluet lentera original (4 jendela, 1 gold), favicon/PWA icons, mark UI | ✅ **Selesai** | 7 PNG + ICO via GD + smoke 6/6 |
 | — | **Halaman error kustom** — 403 · 404 · 419 · 429 · 500 · 503 | ✅ **Selesai** | 6 test baru + smoke 404 7/7 |
+| — | **LENSA — kategori kegiatan** — halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload | ✅ **Selesai** | 9 test baru + smoke AJAX 6/6 |
 | 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ⏳ **Menunggu persetujuan** | Rencana lengkap di bagian *Rencana Fitur — PWA*; belum ada kode |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
@@ -190,8 +191,9 @@ POST   /lensa/categories                         lensa.categories.store
 
 - Satu file per entri; belum multi-file/galeri.
 - Belum ada tampilan Lensa untuk Pemantau/publik.
-- Belum ada pencarian/filter dokumentasi, pindah folder, atau halaman kelola kategori.
-- Menambah kategori dari modal memuat ulang halaman sehingga form dokumentasi perlu diisi kembali.
+- Belum ada pencarian/filter dokumentasi atau pindah folder antar periode.
+- ~~Belum ada halaman kelola kategori~~ → **selesai 12 Okt 2026** (§LENSA — Kategori Kegiatan).
+- ~~Menambah kategori dari modal memuat ulang halaman~~ → **selesai 12 Okt 2026** (AJAX, form tidak hilang).
 - Tidak ada transcoding/thumbnail video, watermark, atau EXIF.
 
 
@@ -262,6 +264,40 @@ POST   /lensa/categories                         lensa.categories.store
 
 - 419 tidak dapat dipicu lewat HTTP test karena CSRF dinonaktifkan saat testing; halaman diuji dengan merender view.
 - Login yang melewati batas tetap menampilkan pesan validasi "Terlalu banyak percobaan masuk" (bukan HTTP 429); halaman 429 dipakai oleh route ber-`throttle` seperti clustering.
+
+---
+
+## LENSA — Kategori Kegiatan ✅
+
+**Latar belakang:** kategori kegiatan hanya bisa **ditambah** dari modal pada form dokumentasi, dan penambahannya memuat ulang halaman sehingga seluruh isian form dokumentasi (termasuk berkas yang sudah dipilih) hilang. Belum ada halaman untuk mencari, mengubah, atau menghapus kategori.
+
+- [x] **Tambah kategori tanpa reload:** modal mengirim `fetch` JSON + `X-CSRF-TOKEN`; kategori baru langsung masuk ke `<select>` dan terpilih, isian form lain tetap utuh
+- [x] Fallback non-JS tetap ada: form tetap bisa disubmit biasa → redirect + preselect (perilaku lama dipertahankan dan diuji)
+- [x] Validasi server tetap sama; kegagalan AJAX ditampilkan di modal (422 memakai pesan validasi Laravel)
+- [x] **Halaman `/lensa/categories`:** daftar 20/halaman urut nama, pencarian `q`, kolom **Dipakai** (`withCount('documents')`)
+- [x] **Ubah nama** per baris (spasi dirapikan, unik dengan mengabaikan dirinya sendiri)
+- [x] **Hapus** dengan konfirmasi modal; ditolak bila kategori masih dipakai dokumentasi (pesan berisi jumlah)
+- [x] Tautan **Kategori Kegiatan** dari halaman utama Lensa
+- [x] Akses `role:superuser,admin`; guest diarahkan ke login
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Controller | `app/Http/Controllers/LensaCategoryController.php` (`index`, `store` JSON, `update`, `destroy`) |
+| Service | `app/Services/LensaService.php` (`paginateCategories`, `updateCategory`, `deleteCategory`) |
+| Validasi | `app/Http/Requests/Lensa/LensaCategoryRequest.php` (unik abaikan diri sendiri) |
+| View | `resources/views/lensa/categories/index.blade.php`, `components/lensa-document-form.blade.php`, `lensa/index.blade.php` |
+| Rute | `routes/web.php` (`lensa.categories.index/update/destroy`) |
+| Test | `tests/Feature/Lensa/LensaCategoryTest.php` (9 test) |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS (120 berkas); `vendor\bin\pest` → **242 passed (1167 assertions)**
+- `npm run build` → CSS `app-BHdd50l8.css` **57,97 kB** (gzip 10,07 kB)
+- Smoke HTTP (6/6): login → `/lensa/categories` **200** dan memuat "Kategori Kegiatan"/"Nama kategori"/"Simpan"/"Cari"; halaman folder memuat `categorySelect`, `addCategory`, `storeUrl`, `X-CSRF-TOKEN`; `POST` JSON kategori → **201** `{"id":4,"name":"Uji Halaman",…}`; `DELETE` → **302**; data uji tersisa **0**
+
+**Catatan build:** baris `@source '../../storage/framework/views/*.php'` di `resources/css/app.css` dihapus. Baris itu membuat Tailwind memindai **view terkompilasi lama** sehingga CSS membengkak (74,68 kB) setelah pemakaian dev; dengan dihapus, build stabil di **57,97 kB** tanpa kehilangan kelas (pagination vendor tetap punya `@source` sendiri).
 
 ---
 
@@ -1064,7 +1100,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 
 ---
 
-## Inventaris Test (233 test / 1132 asersi)
+## Inventaris Test (242 test / 1167 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -1090,6 +1126,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | `tests/Feature/Lensa/LensaDocumentTest.php` | 14 | Upload foto & video MP4, berkas privat hanya untuk user login, 404 berkas hilang, validasi field/tipe/ukuran/tanggal/kategori, update tanpa ganti file, ganti file + hapus lama, hapus dokumentasi + file, tampilan folder, Range video |
 | `tests/Feature/Search/GlobalSearchTest.php` | 6 | Guard guest, form topbar, pencarian berita/kategori/media/isu/Lensa untuk Admin tanpa akun, pencarian ringkasan, akun hanya Superuser, prompt kosong & empty state |
 | `tests/Feature/ErrorPagesTest.php` | 6 | 404 URL tak dikenal, 403 peran tidak berhak, 419 render view, 429 dari throttle route, 500 tanpa membocorkan pesan exception, 503 layanan tidak tersedia |
+| `tests/Feature/Lensa/LensaCategoryTest.php` | 9 | Guard guest, daftar + jumlah pemakaian (admin & superuser), pencarian, ubah nama + normalisasi spasi, unik abaikan diri sendiri, hapus kategori tak terpakai, hapus ditolak bila terpakai, tambah via AJAX 201, error validasi JSON 422 |
 
 ---
 
@@ -1126,6 +1163,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 12 Sep 2026 | **Pencarian global:** topbar `/search` untuk berita, kategori, media, isu, Lensa, dan akun (Superuser) | **227 test lulus (1111 assertions)**, build sukses |
 | 12 Okt 2026 | **Logo & ikon aplikasi:** arah diubah ke **siluet lentera original** (cincin, tudung, badan, alas, 4 jendela, 1 gold) — referensi stock tidak dipakai; 7 PNG + `favicon.ico` dirender via PHP GD, mark UI jadi inline SVG lentera, `<link rel="icon">` di 4 layout | **227 test lulus (1111 assertions)**, build CSS 59,87 kB, smoke ikon 6/6 |
 | 12 Okt 2026 | **Halaman error kustom:** layout `x-layouts.error` + 403/404/419/429/500/503, `noindex`, 500 tanpa membocorkan pesan exception | **233 test lulus (1132 assertions)**, build CSS 59,04 kB, smoke 404 7/7 |
+| 12 Okt 2026 | **LENSA — kategori kegiatan:** halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload, guard hapus kategori terpakai, build CSS stabil 57,97 kB | **242 test lulus (1167 assertions)**, smoke AJAX 6/6 |
 
 ---
 

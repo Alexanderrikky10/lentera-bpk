@@ -21,6 +21,7 @@
             <x-badge tone="brand">{{ $totalFolders }} folder</x-badge>
             <x-badge tone="gold">{{ $totalDocuments }} dokumentasi</x-badge>
             <span>pada tahun {{ $year }}</span>
+            <a href="{{ route('lensa.categories.index') }}" class="btn-secondary">Kategori Kegiatan</a>
         </div>
     </div>
 

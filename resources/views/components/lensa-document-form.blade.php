@@ -20,6 +20,11 @@
     x-data="{
         open: {{ $initialOpen }},
         categoryOpen: {{ $errors->has('category_name') ? 'true' : 'false' }},
+        categoryName: '{{ old('category_name') }}',
+        categoryError: null,
+        categorySaving: false,
+        storeUrl: '{{ route('lensa.categories.store') }}',
+        token: '{{ csrf_token() }}',
         preview: null,
         previewType: null,
         chooseFile(event) {
@@ -27,6 +32,41 @@
             if (this.preview) URL.revokeObjectURL(this.preview);
             this.preview = file ? URL.createObjectURL(file) : null;
             this.previewType = file ? (file.type.startsWith('video/') ? 'video' : 'image') : null;
+        },
+        async addCategory() {
+            this.categorySaving = true;
+            this.categoryError = null;
+
+            try {
+                const response = await fetch(this.storeUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': this.token,
+                    },
+                    body: JSON.stringify({ category_name: this.categoryName }),
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (! response.ok) {
+                    this.categoryError = (data.errors && data.errors.category_name && data.errors.category_name[0])
+                        || data.message
+                        || 'Kategori gagal disimpan. Coba lagi.';
+                    return;
+                }
+
+                const select = this.$refs.categorySelect;
+                select.add(new Option(data.name, data.id, true, true));
+                select.value = String(data.id);
+                this.categoryName = '';
+                this.categoryOpen = false;
+            } catch (error) {
+                this.categoryError = 'Kategori gagal disimpan. Periksa koneksi lalu coba lagi.';
+            } finally {
+                this.categorySaving = false;
+            }
         }
     }"
 >
@@ -68,7 +108,7 @@
                 <div>
                     <label for="lensa_category_id" class="label">Kategori kegiatan</label>
                     <div class="flex items-center gap-2">
-                        <select id="lensa_category_id" name="lensa_category_id" class="field mt-1" required>
+                        <select id="lensa_category_id" name="lensa_category_id" x-ref="categorySelect" class="field mt-1" required>
                             <option value="">Pilih kategori</option>
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}" @selected((string) $selectedCategory === (string) $category->id)>
@@ -78,7 +118,7 @@
                         </select>
                         <button
                             type="button"
-                            x-on:click="categoryOpen = true"
+                            x-on:click="categoryOpen = true; categoryError = null"
                             class="mt-1 shrink-0 rounded-xl border border-black/10 px-3 py-2.5 text-[12px] font-medium text-brand hover:bg-brand/[0.04]"
                         >
                             Tambah
@@ -163,10 +203,15 @@
         <div class="w-full max-w-sm rounded-2xl border border-line bg-white p-5">
             <h3 class="text-[14.5px] font-semibold text-ink">Tambah kategori kegiatan</h3>
             <p class="mt-1 text-[12.5px] text-muted">
-                Kategori baru akan langsung tersedia. Halaman dimuat ulang sehingga form dokumentasi perlu diisi kembali.
+                Kategori baru langsung ditambahkan dan dipilih pada form, tanpa memuat ulang halaman.
             </p>
 
-            <form method="POST" action="{{ route('lensa.categories.store') }}" class="mt-4 space-y-3">
+            <form
+                method="POST"
+                action="{{ route('lensa.categories.store') }}"
+                x-on:submit.prevent="addCategory"
+                class="mt-4 space-y-3"
+            >
                 @csrf
 
                 <div>
@@ -177,17 +222,26 @@
                         type="text"
                         maxlength="100"
                         required
+                        x-model="categoryName"
                         placeholder="Contoh: Rapat Koordinasi"
                         class="field"
                     >
                     @error('category_name')
                         <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror
+                    <p x-show="categoryError" x-cloak x-text="categoryError" class="mt-1 text-[12px] text-accent"></p>
                 </div>
 
                 <div class="flex justify-end gap-2">
                     <button type="button" x-on:click="categoryOpen = false" class="btn-secondary">Batal</button>
-                    <button type="submit" class="btn-primary">Simpan Kategori</button>
+                    <button
+                        type="submit"
+                        class="btn-primary disabled:cursor-not-allowed disabled:opacity-60"
+                        x-bind:disabled="categorySaving"
+                        x-text="categorySaving ? 'Menyimpan…' : 'Simpan Kategori'"
+                    >
+                        Simpan Kategori
+                    </button>
                 </div>
             </form>
         </div>

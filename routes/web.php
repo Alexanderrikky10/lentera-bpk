@@ -89,6 +89,11 @@ Route::middleware('auth')->group(function () {
         ->group(function (): void {
             Route::get('/', [LensaController::class, 'index'])->name('index');
 
+            Route::get('/categories', [LensaCategoryController::class, 'index'])->name('categories.index');
+            Route::put('/categories/{category}', [LensaCategoryController::class, 'update'])->name('categories.update');
+            Route::delete('/categories/{category}', [LensaCategoryController::class, 'destroy'])->name('categories.destroy');
+            Route::post('/categories', [LensaCategoryController::class, 'store'])->name('categories.store');
+
             Route::get('/{year}/{month}', [LensaController::class, 'month'])
                 ->whereNumber(['year', 'month'])
                 ->name('month');

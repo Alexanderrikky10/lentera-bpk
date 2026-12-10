@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Lensa;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LensaCategoryRequest extends FormRequest
 {
@@ -25,8 +26,15 @@ class LensaCategoryRequest extends FormRequest
      */
     public function rules(): array
     {
+        $ignoreId = $this->route('category')?->id;
+
         return [
-            'category_name' => ['required', 'string', 'max:100', 'unique:lensa_categories,name'],
+            'category_name' => [
+                'required',
+                'string',
+                'max:100',
+                Rule::unique('lensa_categories', 'name')->ignore($ignoreId),
+            ],
         ];
     }
 

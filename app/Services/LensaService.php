@@ -129,6 +129,42 @@ class LensaService
     }
 
     /**
+     * Daftar kategori kegiatan beserta jumlah dokumentasi yang memakainya.
+     */
+    public function paginateCategories(string $search = ''): LengthAwarePaginator
+    {
+        return LensaCategory::query()
+            ->when($search !== '', fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
+            ->withCount('documents')
+            ->orderBy('name')
+            ->paginate(20)
+            ->withQueryString();
+    }
+
+    public function updateCategory(LensaCategory $category, string $name): LensaCategory
+    {
+        $category->update(['name' => $this->cleanName($name)]);
+
+        return $category;
+    }
+
+    /**
+     * Hapus kategori kegiatan; ditolak bila masih dipakai dokumentasi.
+     */
+    public function deleteCategory(LensaCategory $category): void
+    {
+        $total = $category->documents()->count();
+
+        if ($total > 0) {
+            throw ValidationException::withMessages([
+                'category' => "Kategori \"{$category->name}\" masih dipakai {$total} dokumentasi sehingga tidak bisa dihapus.",
+            ]);
+        }
+
+        $category->delete();
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      */
     public function createFolder(array $data, int $year, int $month, int $userId): LensaFolder
