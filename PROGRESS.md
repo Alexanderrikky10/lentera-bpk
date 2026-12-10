@@ -4,10 +4,10 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Oktober 2026 (Logo & ikon aplikasi)
-**Test terakhir:** `227 passed (1111 assertions)` — `vendor\bin\pest`
-**Smoke test terakhir:** Logo/ikon: 3 halaman publik memuat 4 `<link>` ikon, `favicon.ico` 200 `image/vnd.microsoft.icon`, PNG 200 — 6/6
-**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA + revisi kategori + pencarian global + logo & ikon aplikasi selesai
+**Terakhir diperbarui:** 12 Oktober 2026 (Halaman error kustom)
+**Test terakhir:** `233 passed (1132 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** Error 404: status 404, memuat "Halaman tidak ditemukan", kode 404, LENTERA, tombol Beranda/Masuk, `noindex` — 7/7
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom selesai
 **Rencana berikutnya:** Tahap 11 — **PWA (installable + offline shell)** · ⏳ menunggu persetujuan (aset ikon sudah siap)
 
 ---
@@ -38,6 +38,7 @@
 | 9c | **GSAP + Motion + Lenis** (halaman publik saja) | ✅ **Selesai** | bundle `public-motion` + smoke |
 | 10 | **LENSA — Galeri dokumentasi** (upload foto/video per bulan, folder, kategori kegiatan) | ✅ **Selesai** | 32 test baru + smoke 14/14 |
 | — | **Logo & ikon aplikasi** — siluet lentera original (4 jendela, 1 gold), favicon/PWA icons, mark UI | ✅ **Selesai** | 7 PNG + ICO via GD + smoke 6/6 |
+| — | **Halaman error kustom** — 403 · 404 · 419 · 429 · 500 · 503 | ✅ **Selesai** | 6 test baru + smoke 404 7/7 |
 | 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ⏳ **Menunggu persetujuan** | Rencana lengkap di bagian *Rencana Fitur — PWA*; belum ada kode |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
@@ -229,6 +230,38 @@ POST   /lensa/categories                         lensa.categories.store
 - Pemeriksaan visual PNG 512 & 32 px: siluet lentera (cincin–tudung–badan–alas) dan 4 jendela terbaca; favicon 32 px tetap terbaca dengan cincin dipertebal
 
 **Belum (menunggu Tahap 11):** `manifest.webmanifest`, service worker, meta `theme-color`, halaman `/offline`, tombol install.
+
+---
+
+## Halaman Error Kustom ✅
+
+**Latar belakang:** `resources/views/errors/` belum ada sehingga seluruh kesalahan menampilkan halaman default Laravel — tanpa identitas LENTERA dan tanpa jalan kembali yang jelas.
+
+- [x] Layout khusus `x-layouts.error`: kanvas `bg-canvas`, kartu `rounded-2xl border-line bg-white`, mark lentera, chip kode gold, judul + pesan Bahasa Indonesia, dua tombol aksi, footer instansi
+- [x] Enam halaman: **403** akses ditolak · **404** halaman tidak ditemukan · **419** sesi berakhir · **429** terlalu banyak permintaan · **500** kesalahan server · **503** layanan tidak tersedia
+- [x] Semua halaman error memakai `noindex` + ikon favicon; hanya memuat `app.css` (tanpa JS) agar tetap tampil bila skrip gagal
+- [x] **500 tidak membocorkan** pesan exception/stack trace (diuji dengan `APP_DEBUG=false`)
+- [x] **429** tampil saat route di-throttle (mis. `POST /clustering`)
+- [x] Test baru `ErrorPagesTest` (6 test): 404, 403, 419, 429, 500, 503
+
+**Berkas**
+
+| Area | Berkas |
+| --- | --- |
+| Layout | `resources/views/components/layouts/error.blade.php` |
+| Halaman | `resources/views/errors/{403,404,419,429,500,503}.blade.php` |
+| Test | `tests/Feature/ErrorPagesTest.php` |
+
+**Bukti**
+
+- `vendor\bin\pint` → PASS (119 berkas); `vendor\bin\pest` → **233 passed (1132 assertions)**
+- `npm run build` → CSS `app-Dl1cQKTQ.css` **59,04 kB**
+- Smoke HTTP 404: `curl /halaman-tidak-ada` → **404** dan memuat "Halaman tidak ditemukan", `404`, `LENTERA`, "Ke beranda", "Masuk", `noindex`, `bg-canvas` — **7/7**
+
+**Catatan teknis**
+
+- 419 tidak dapat dipicu lewat HTTP test karena CSRF dinonaktifkan saat testing; halaman diuji dengan merender view.
+- Login yang melewati batas tetap menampilkan pesan validasi "Terlalu banyak percobaan masuk" (bukan HTTP 429); halaman 429 dipakai oleh route ber-`throttle` seperti clustering.
 
 ---
 
@@ -1031,7 +1064,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 
 ---
 
-## Inventaris Test (227 test / 1111 asersi)
+## Inventaris Test (233 test / 1132 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -1056,6 +1089,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | `tests/Feature/Lensa/LensaFolderTest.php` | 19 | Guard guest, akses dua peran + menu, rentang tahun 2000–sekarang, ringkasan 12 bulan, tahun default/validasi, isolasi folder per bulan, CRUD folder, judul unik per periode, penjagaan hapus folder berisi dokumentasi, tambah kategori + preselect, duplikat kategori, validasi folder |
 | `tests/Feature/Lensa/LensaDocumentTest.php` | 14 | Upload foto & video MP4, berkas privat hanya untuk user login, 404 berkas hilang, validasi field/tipe/ukuran/tanggal/kategori, update tanpa ganti file, ganti file + hapus lama, hapus dokumentasi + file, tampilan folder, Range video |
 | `tests/Feature/Search/GlobalSearchTest.php` | 6 | Guard guest, form topbar, pencarian berita/kategori/media/isu/Lensa untuk Admin tanpa akun, pencarian ringkasan, akun hanya Superuser, prompt kosong & empty state |
+| `tests/Feature/ErrorPagesTest.php` | 6 | 404 URL tak dikenal, 403 peran tidak berhak, 419 render view, 429 dari throttle route, 500 tanpa membocorkan pesan exception, 503 layanan tidak tersedia |
 
 ---
 
@@ -1091,6 +1125,7 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 12 Sep 2026 | **Revisi kategori berita:** 8 kategori baru, migrasi pemetaan berita lama, label default “Semua Kategori” | **221 test lulus (1080 assertions)**, build sukses |
 | 12 Sep 2026 | **Pencarian global:** topbar `/search` untuk berita, kategori, media, isu, Lensa, dan akun (Superuser) | **227 test lulus (1111 assertions)**, build sukses |
 | 12 Okt 2026 | **Logo & ikon aplikasi:** arah diubah ke **siluet lentera original** (cincin, tudung, badan, alas, 4 jendela, 1 gold) — referensi stock tidak dipakai; 7 PNG + `favicon.ico` dirender via PHP GD, mark UI jadi inline SVG lentera, `<link rel="icon">` di 4 layout | **227 test lulus (1111 assertions)**, build CSS 59,87 kB, smoke ikon 6/6 |
+| 12 Okt 2026 | **Halaman error kustom:** layout `x-layouts.error` + 403/404/419/429/500/503, `noindex`, 500 tanpa membocorkan pesan exception | **233 test lulus (1132 assertions)**, build CSS 59,04 kB, smoke 404 7/7 |
 
 ---
 

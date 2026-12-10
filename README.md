@@ -11,7 +11,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 [![PHP](https://img.shields.io/badge/PHP-8.3-777BB4?style=flat-square&logo=php&logoColor=white)](https://www.php.net)
 [![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?style=flat-square&logo=mysql&logoColor=white)](https://www.mysql.com)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Pest](https://img.shields.io/badge/Tests-227_passed-2E7D32?style=flat-square)](https://pestphp.com)
+[![Pest](https://img.shields.io/badge/Tests-233_passed-2E7D32?style=flat-square)](https://pestphp.com)
 [![Status](https://img.shields.io/badge/Status-Selesai-004AAD?style=flat-square)](PROGRESS.md)
 
 [Spesifikasi Produk](PRD.md) · [Status Pekerjaan](PROGRESS.md) · [Panduan Pengembangan](AGENTS.md)
@@ -45,7 +45,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 | 🌐 | **Publik & Pemantau** | Beranda dengan 5 berita terbaru serta arsip, analisis, trend, dan clustering **read-only tanpa login**. |
 | 👥 | **Akun & Peran** | Superuser mengelola akun, menonaktifkan akun (login & sesi langsung dicabut), serta menghapus permanen berita. |
 | 🔎 | **Pencarian global** | Topbar mencari berita, kategori, media, isu, folder/dokumentasi Lensa, dan akun (khusus Superuser). |
-| 🔐 | **Keamanan** | CSRF, rate limit login, otorisasi peran, escape Blade, header keamanan + CSP, dan throttle clustering. |
+| 🔐 | **Keamanan** | CSRF, rate limit login, otorisasi peran, escape Blade, header keamanan + CSP, throttle clustering, serta **halaman error kustom** 403/404/419/429/500/503 yang tidak membocorkan detail internal. |
 
 ## Peran dan Akses
 
@@ -192,7 +192,7 @@ php artisan db:seed --class=LocalSampleSeeder --force
 | Basis data | MySQL 8.0.30 (Laragon); test memakai SQLite in-memory |
 | Frontend | Blade · Vite 8 · Tailwind CSS 4 · Alpine.js 3.15 · Chart.js 4.5 |
 | Animasi publik | GSAP 3.15 · Motion 15 · Lenis 1.3 (hanya beranda, login, pemantau) |
-| Test | Pest 4 — **227 test / 1111 asersi** |
+| Test | Pest 4 — **233 test / 1132 asersi** |
 | Zona waktu / locale | `Asia/Pontianak` / `id` |
 | Pola arsitektur | Controller → Service → Model; semua agregasi lewat `NewsStatsService` |
 
@@ -292,7 +292,7 @@ public/favicon.ico      # multi-ukuran 16/32/48 (bukan placeholder bawaan)
 | [`LOGO-PROMPT.md`](LOGO-PROMPT.md) | Brief & prompt logo/ikon: filosofi lentera, geometri final 512 px, catatan keaslian (tanpa jiplakan), dan varian PWA |
 | [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Panduan pengembangan (Laravel Boost tidak dipasang sesuai keputusan proyek) |
 
-**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun), hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis), fitur **LENSA** (galeri dokumentasi foto/video per bulan, dropdown tahun 2000–sekarang), **revisi kategori berita** (8 kategori baru), **pencarian global**, dan **logo & ikon aplikasi** (siluet lentera original — tanpa aset stock — menggantikan placeholder bawaan framework). Test terakhir **227 passed (1111 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
+**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun), hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis), fitur **LENSA** (galeri dokumentasi foto/video per bulan, dropdown tahun 2000–sekarang), **revisi kategori berita** (8 kategori baru), **pencarian global**, **logo & ikon aplikasi** (siluet lentera original — tanpa aset stock — menggantikan placeholder bawaan framework), dan **halaman error kustom** (403/404/419/429/500/503). Test terakhir **233 passed (1132 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
 
 ---
 
