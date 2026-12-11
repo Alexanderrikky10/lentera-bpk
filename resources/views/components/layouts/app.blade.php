@@ -28,9 +28,34 @@
     <title>{{ $title ? $title.' — '.config('app.name') : config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/pwa.js'])
 </head>
-<body class="min-h-screen bg-white text-ink antialiased">
+<body
+    x-data="{ sidebarOpen: false, searchOpen: false }"
+    x-on:keydown.escape.window="sidebarOpen = false; searchOpen = false"
+    x-bind:class="sidebarOpen ? 'overflow-hidden lg:overflow-visible' : ''"
+    class="min-h-screen bg-white text-ink antialiased"
+>
     <div class="shell">
-        <aside class="hidden w-64 shrink-0 flex-col border-r border-line px-4 py-5 lg:sticky lg:top-0 lg:flex lg:h-screen lg:overflow-y-auto">
+        {{-- Lapisan gelap di belakang drawer navigasi mobile --}}
+        <div
+            x-show="sidebarOpen"
+            x-cloak
+            x-transition:enter="transition-opacity duration-200 ease-out"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity duration-150 ease-in"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            x-on:click="sidebarOpen = false"
+            aria-hidden="true"
+            class="fixed inset-0 z-40 bg-ink/45 backdrop-blur-[2px] lg:hidden"
+        ></div>
+
+        <aside
+            id="mobile-sidebar"
+            aria-label="Navigasi utama"
+            x-bind:style="sidebarOpen ? 'translate: 0px' : ''"
+            class="fixed inset-y-0 left-0 z-50 flex w-[17.5rem] max-w-[85vw] -translate-x-full flex-col overflow-y-auto border-r border-line bg-white px-4 py-5 shadow-2xl transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:w-64 lg:shrink-0 lg:translate-x-0 lg:overflow-y-auto lg:shadow-none"
+        >
             <div class="flex items-center gap-2.5 px-1">
                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand p-[5px]">
                     <svg viewBox="96 40 320 460" class="h-full w-full" aria-hidden="true" focusable="false">
@@ -54,6 +79,17 @@
                     </svg>
                 </span>
                 <span class="text-[15px] font-bold tracking-tight text-ink">LENTERA</span>
+
+                <button
+                    type="button"
+                    x-on:click="sidebarOpen = false"
+                    aria-label="Tutup menu"
+                    class="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-black/[0.05] hover:text-ink active:scale-95 lg:hidden"
+                >
+                    <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
             <p class="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-muted-soft">
@@ -170,23 +206,94 @@
         </aside>
 
         <div class="flex min-w-0 flex-1 flex-col">
-            <header class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-5 py-5 sm:px-7">
-                <div class="min-w-0">
-                    <h1 class="truncate text-xl font-bold tracking-tight text-ink">{{ $title }}</h1>
+            <header class="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+                <div class="flex items-center gap-2.5 px-4 py-3 sm:px-6 sm:py-4 lg:gap-3 lg:px-7 lg:py-5">
+                    {{-- Tombol hamburger: hanya tampil di layar kecil --}}
+                    <button
+                        type="button"
+                        x-on:click="sidebarOpen = true"
+                        x-bind:aria-expanded="sidebarOpen ? 'true' : 'false'"
+                        aria-controls="mobile-sidebar"
+                        aria-label="Buka menu navigasi"
+                        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/10 text-ink transition hover:bg-black/[0.04] active:scale-95 lg:hidden"
+                    >
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                    </button>
 
-                    @if ($subtitle)
-                        <p class="mt-0.5 truncate text-[13px] text-muted-soft">{{ $subtitle }}</p>
-                    @endif
+                    <div class="min-w-0 flex-1">
+                        <h1 class="truncate text-lg font-bold tracking-tight text-ink sm:text-xl">{{ $title }}</h1>
+
+                        @if ($subtitle)
+                            <p class="mt-0.5 truncate text-[12px] text-muted-soft sm:text-[13px]">{{ $subtitle }}</p>
+                        @endif
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-2">
+                        <form
+                            method="GET"
+                            action="{{ route('search.index') }}"
+                            class="hidden items-center gap-2 rounded-xl border border-black/10 px-3 py-2 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 md:flex"
+                            role="search"
+                        >
+                            <svg class="h-4 w-4 text-muted-soft" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                            </svg>
+                            <input
+                                type="search"
+                                name="q"
+                                value="{{ request()->routeIs('search.*', 'news.*') ? request('q') : '' }}"
+                                placeholder="Cari berita, kategori, isu, lensa…"
+                                aria-label="Pencarian global"
+                                class="w-36 bg-transparent text-[13px] text-ink placeholder:text-muted-soft focus:outline-none sm:w-48"
+                            >
+                        </form>
+
+                        {{-- Tombol pencarian khusus mobile --}}
+                        <button
+                            type="button"
+                            x-on:click="searchOpen = ! searchOpen"
+                            x-bind:aria-expanded="searchOpen ? 'true' : 'false'"
+                            aria-controls="mobile-search"
+                            aria-label="Buka pencarian"
+                            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/10 text-ink transition hover:bg-black/[0.04] active:scale-95 md:hidden"
+                        >
+                            <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                            </svg>
+                        </button>
+
+                        <div class="flex items-center gap-2 rounded-xl border border-black/10 px-2 py-1.5 sm:px-2.5">
+                            <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand/10 text-[10px] font-semibold text-brand">
+                                {{ $initials }}
+                            </span>
+                            <span class="hidden max-w-[10rem] truncate text-[13px] font-semibold text-ink sm:block">{{ $user?->name }}</span>
+                            <span class="hidden rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-muted sm:inline">{{ $user?->role?->label() }}</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2">
+                {{-- Panel pencarian yang bisa dibuka-tutup di layar kecil --}}
+                <div
+                    id="mobile-search"
+                    x-show="searchOpen"
+                    x-cloak
+                    x-transition:enter="transition duration-150 ease-out"
+                    x-transition:enter-start="-translate-y-1 opacity-0"
+                    x-transition:enter-end="translate-y-0 opacity-100"
+                    x-transition:leave="transition duration-100 ease-in"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="border-t border-line px-4 pb-3 pt-2.5 sm:px-6 md:hidden"
+                >
                     <form
                         method="GET"
                         action="{{ route('search.index') }}"
-                        class="hidden items-center gap-2 rounded-xl border border-black/10 px-3 py-2 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 md:flex"
                         role="search"
+                        class="flex items-center gap-2 rounded-xl border border-black/10 px-3 py-2 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15"
                     >
-                        <svg class="h-4 w-4 text-muted-soft" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <svg class="h-4 w-4 shrink-0 text-muted-soft" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                         </svg>
                         <input
@@ -195,52 +302,16 @@
                             value="{{ request()->routeIs('search.*', 'news.*') ? request('q') : '' }}"
                             placeholder="Cari berita, kategori, isu, lensa…"
                             aria-label="Pencarian global"
-                            class="w-36 bg-transparent text-[13px] text-ink placeholder:text-muted-soft focus:outline-none sm:w-48"
+                            class="w-full min-w-0 bg-transparent text-[13px] text-ink placeholder:text-muted-soft focus:outline-none"
                         >
+                        <button type="submit" class="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-brand/90">
+                            Cari
+                        </button>
                     </form>
-
-                    <div class="flex items-center gap-2 rounded-xl border border-black/10 px-2.5 py-1.5">
-                        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-brand/10 text-[10px] font-semibold text-brand">
-                            {{ $initials }}
-                        </span>
-                        <span class="hidden max-w-[10rem] truncate text-[13px] font-semibold text-ink sm:block">{{ $user?->name }}</span>
-                        <span class="rounded-md bg-black/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-muted">{{ $user?->role?->label() }}</span>
-                    </div>
                 </div>
             </header>
 
-            <nav class="flex gap-1 overflow-x-auto border-b border-line px-3 py-2 lg:hidden">
-                <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Dashboard
-                </x-nav-link>
-                <x-nav-link :href="route('news.index')" :active="request()->routeIs('news.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Berita
-                </x-nav-link>
-                <x-nav-link :href="route('analysis.index')" :active="request()->routeIs('analysis.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Analisis
-                </x-nav-link>
-                <x-nav-link :href="route('trends.index')" :active="request()->routeIs('trends.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Trend
-                </x-nav-link>
-                <x-nav-link :href="route('clustering.index')" :active="request()->routeIs('clustering.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Clustering
-                </x-nav-link>
-                <x-nav-link :href="route('lensa.index')" :active="request()->routeIs('lensa.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Lensa
-                </x-nav-link>
-
-                <x-nav-link :href="route('categories.index')" :active="request()->routeIs('categories.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                    Kategori
-                </x-nav-link>
-
-                @if ($user?->isSuperuser())
-                    <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" class="shrink-0 px-2.5 py-1.5 text-[12.5px]">
-                        Pengguna
-                    </x-nav-link>
-                @endif
-            </nav>
-
-            <main class="flex-1 px-5 py-6 sm:px-7">
+            <main class="flex-1 px-4 py-5 sm:px-6 lg:px-7 lg:py-6">
                 @if (session('status'))
                     <div class="mb-4 rounded-xl border border-brand/20 bg-brand/[0.06] px-4 py-3 text-[13px] font-medium text-brand">
                         {{ session('status') }}

@@ -28,7 +28,11 @@
 <body class="min-h-screen bg-[#f4f7fc] text-ink antialiased">
     <div class="flex min-h-screen flex-col">
         <header class="sticky top-0 z-30 border-b border-white/10 bg-[#04357f] text-white shadow-sm">
-            <div class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+            <div
+                x-data="{ menuOpen: false }"
+                x-on:keydown.escape.window="menuOpen = false"
+                class="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6"
+            >
                 <a href="{{ route('landing') }}" class="flex min-w-0 items-center gap-2.5">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-brand p-[5px] ring-1 ring-white/25">
                         <svg viewBox="96 40 320 460" class="h-full w-full" aria-hidden="true" focusable="false">
@@ -57,7 +61,7 @@
                     </span>
                 </a>
 
-                <nav class="order-3 flex w-full gap-1 overflow-x-auto lg:order-none lg:ml-4 lg:w-auto" aria-label="Menu pemantauan">
+                <nav class="hidden gap-1 lg:ml-4 lg:flex lg:w-auto" aria-label="Menu pemantauan">
                     @foreach ($menu as $item)
                         <a
                             href="{{ route($item['route']) }}"
@@ -90,6 +94,52 @@
                             Masuk
                         </a>
                     @endauth
+
+                    {{-- Tombol menu: hanya tampil di layar kecil --}}
+                    <button
+                        type="button"
+                        x-on:click="menuOpen = ! menuOpen"
+                        x-bind:aria-expanded="menuOpen ? 'true' : 'false'"
+                        aria-controls="monitor-menu"
+                        aria-label="Buka menu pemantauan"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 bg-white/10 text-white transition hover:bg-white/20 active:scale-95 lg:hidden"
+                    >
+                        <svg x-show="! menuOpen" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                        <svg x-show="menuOpen" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Menu pemantauan yang bisa dibuka-tutup di layar kecil --}}
+                <div
+                    id="monitor-menu"
+                    x-show="menuOpen"
+                    x-cloak
+                    x-transition:enter="transition duration-150 ease-out"
+                    x-transition:enter-start="-translate-y-1 opacity-0"
+                    x-transition:enter-end="translate-y-0 opacity-100"
+                    x-transition:leave="transition duration-100 ease-in"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="order-3 w-full lg:hidden"
+                >
+                    <nav class="mt-1 grid grid-cols-2 gap-1.5" aria-label="Menu pemantauan">
+                        @foreach ($menu as $item)
+                            <a
+                                href="{{ route($item['route']) }}"
+                                @class([
+                                    'rounded-lg border px-3 py-2 text-[12.5px] transition',
+                                    'border-gold/50 bg-gold/20 font-semibold text-white' => request()->routeIs($item['active']),
+                                    'border-white/15 bg-white/5 font-medium text-white/75 hover:bg-white/10 hover:text-white' => ! request()->routeIs($item['active']),
+                                ])
+                            >
+                                {{ $item['label'] }}
+                            </a>
+                        @endforeach
+                    </nav>
                 </div>
             </div>
         </header>
