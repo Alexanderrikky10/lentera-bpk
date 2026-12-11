@@ -286,6 +286,7 @@ railway variables --set "APP_KEY=base64:...."
 | Unggah foto/video gagal 413/500 | Perbesar `upload_max_filesize`/`post_max_size` di `docker/php.ini`, lalu redeploy. |
 | `SQLSTATE[HY000] [2002]` | MySQL belum siap saat boot; entrypoint sudah retry 12×. Bila tetap gagal, cek status service MySQL. |
 | PWA tidak bisa dipasang | Butuh HTTPS + domain publik; gunakan domain `*.up.railway.app` atau custom domain. |
+| Halaman terasa sangat lambat | Cek **region** app & MySQL (harus sama, idealnya Singapore), pastikan image terbaru (gzip + cache `/build/`) sudah ter-deploy, dan ukur TTFB `/up` vs `/` — lihat §14 Performa. |
 
 ---
 
@@ -313,5 +314,38 @@ docker run --rm -p 8080:8080 `
 > [!NOTE]
 > Di lingkungan lokal (Windows/Laragon) aplikasi tetap berjalan seperti biasa
 > dengan `php artisan serve`; konfigurasi Railway hanya aktif di dalam image.
+
+---
+
+## 14) Performa: kenapa hasil deploy terasa lambat
+
+Periksa berurutan; penyebab paling sering ada di nomor 1–3.
+
+| # | Penyebab | Cara memastikan | Perbaikan |
+| --- | --- | --- | --- |
+| 1 | **Region service bukan Asia (Singapore)** | Settings → **Region** pada service app **dan** MySQL. Default Railway sering `us-west2` / `us-east4` → RTT dari Pontianak ±180–250 ms per request | Pindahkan **keduanya** ke region yang sama, idealnya **Asia Southeast (Singapore)**. App dan MySQL **wajib satu region**; kalau beda, setiap query menambah ±150–250 ms (beranda = 5–6 query → >1 detik) |
+| 2 | **Tanpa kompresi & tanpa cache aset** (sudah diperbaiki 12 Nov 2026) | Lihat header respons: `curl -I -H "Accept-Encoding: gzip" https://DOMAIN/build/assets/app-*.js` harus `content-encoding: gzip` + `cache-control: public, max-age=31536000, immutable` | Image baru sudah mengaktifkan `mod_deflate` + cache immutable `/build/`. Tanpa itu: 247 KB JS + 172 KB JS + 60 KB CSS dikirim apa adanya (±480 KB) dan divalidasi ulang setiap navigasi |
+| 3 | **Sesi & cache di database** | `SESSION_DRIVER=database`, `CACHE_STORE=database` → 2–4 query tambahan per request | Aman bila app & MySQL satu region. Mitigasi cepat: `CACHE_STORE=file` dan `SESSION_DRIVER=file` (konsekuensi: semua pengguna logout saat redeploy) |
+| 4 | **Build/deploy lama 5–10 menit** (bukan aplikasi lambat) | Durasi di tab **Deployments** / log build | Build selalu mengompilasi ekstensi PHP + `npm ci` + `composer install`. Opsi: pindah ke builder **Railpack** (Railway mendeteksi Laravel → php-fpm + Caddy, tanpa kompilasi ekstensi) |
+| 5 | **Container start lambat** | Log `[entrypoint] LENTERA mulai pada port ...` muncul jauh setelah container start | `chown -R storage` pada volume berisi ribuan berkas Lensa. Kurangi jumlah berkas per folder / naikkan CPU |
+| 6 | **Kuota/trial Railway habis** | Banner pemakaian di dashboard Railway | Tambah kredit / upgrade plan; service bisa dibatasi atau di-pause |
+
+**Mengukur dengan angka** (PowerShell, ganti `DOMAIN`):
+
+```powershell
+curl.exe -s -o NUL -w "dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} ttfb=%{time_starttransfer} total=%{time_total}\n" https://DOMAIN.up.railway.app/up
+curl.exe -s -o NUL -w "ttfb=%{time_starttransfer} total=%{time_total}\n" https://DOMAIN.up.railway.app/
+curl.exe -s -o NUL -H "Accept-Encoding: gzip" -w "ttfb=%{time_starttransfer} size=%{size_download}\n" "https://DOMAIN.up.railway.app/build/assets/<nama-file>.js"
+```
+
+Interpretasi:
+
+- `/up` **juga** lambat (>500 ms) → masalah jaringan/region, bukan query.
+- `/up` cepat tapi `/` lambat → query DB (region DB, cache/sesi, atau agregasi dashboard).
+- `size_download` tidak mengecil saat `Accept-Encoding: gzip` → modul deflate belum aktif (pastikan deployment terbaru sudah terpakai).
+- Halaman login (tanpa query agregasi) cepat tetapi dashboard lambat → wajar: dashboard menjalankan 8+ query agregasi; bila data sudah besar, tambahkan index/`CACHE_STORE` yang lebih cepat.
+
+**Catatan optimasi lanjutan (opsional):** Chart.js (±200 KB) saat ini dimuat di semua halaman admin lewat `app.js`; memuatnya hanya di halaman ber-grafik (dynamic import) akan memangkas JS awal secara signifikan.
+
 
 

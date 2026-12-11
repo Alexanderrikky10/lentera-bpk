@@ -46,9 +46,9 @@ RUN apt-get update \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Apache: rewrite (.htaccess Laravel), header (manifest/service worker), lalu
-# buang vhost bawaan agar diganti konfigurasi kita.
-RUN a2enmod rewrite headers \
+# Apache: rewrite (.htaccess Laravel), headers (manifest/service worker),
+# deflate (gzip respons), lalu buang vhost bawaan agar diganti konfigurasi kita.
+RUN a2enmod rewrite headers deflate filter \
     && rm -f /etc/apache2/sites-enabled/000-default.conf
 
 # Batas unggah video Lensa + OPcache produksi.
