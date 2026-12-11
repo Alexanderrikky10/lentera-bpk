@@ -4,11 +4,11 @@
 > Setiap satu tahap selesai: (1) centang checklist, (2) perbarui tabel **Ringkasan Tahap**, (3) tambah baris di **Riwayat**, (4) tempel hasil test terakhir.
 > Jangan mencentang item tanpa bukti.
 
-**Terakhir diperbarui:** 12 Oktober 2026 (Pencarian global — lihat semua)
-**Test terakhir:** `254 passed (1225 assertions)` — `vendor\bin\pest`
-**Smoke test terakhir:** Pencarian: `/search?q=a` 200 dengan "Lihat semua hasil", `type=media` 200, `type=user` 200 (Superuser), `type=ngawur` 404 halaman kustom — 4/4
-**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA (admin + **pemantau**) + revisi kategori + pencarian global (ringkasan + **halaman lengkap terpaginasikan**) + logo & ikon aplikasi + halaman error kustom + kelola kategori Lensa selesai
-**Rencana berikutnya:** Tahap 11 — **PWA (installable + offline shell)** · ⏳ menunggu persetujuan (aset ikon sudah siap)
+**Terakhir diperbarui:** 12 Oktober 2026 (Tahap 11 — PWA)
+**Test terakhir:** `272 passed (1310 assertions)` — `vendor\bin\pest`
+**Smoke test terakhir:** PWA live (`php artisan serve`): `/manifest.webmanifest` 200 `application/manifest+json` 1.530 B · `/sw.js` 200 `application/javascript` 6.854 B · `/offline` 200 · beranda/login/pemantau memuat manifest + `theme-color` + tombol instal · CSP `worker-src`/`manifest-src` — 8/8 · **Verifikasi browser Chrome headless (1440×900)** di `http://127.0.0.1:8000`: beranda, login, pemantau, dan offline **ter-render penuh** (body `#04357f`, Instrument Sans, 0 resource diblokir, 0 error CSP) — 4/4 + 1 sesuai desain (tombol instal tampil karena browser mendukung `beforeinstallprompt`)
+**Status:** seluruh tahap PRD 0–7 + penyempurnaan 8a–8c + hardening 9a–9c + LENSA (admin + **pemantau**) + revisi kategori + pencarian global + logo & ikon aplikasi + halaman error kustom + kelola kategori Lensa + **PWA (Tahap 11)** selesai
+**Rencana berikutnya:** tidak ada tahap tersisa di PRD/PROGRESS — hanya ide opsional di §Pengembangan Lanjutan (butuh persetujuan)
 
 ---
 
@@ -42,7 +42,7 @@
 | — | **LENSA — kategori kegiatan** — halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload | ✅ **Selesai** | 9 test baru + smoke AJAX 6/6 |
 | — | **LENSA untuk Pemantau** — galeri publik read-only (bulan, folder, berkas) | ✅ **Selesai** | 6 test baru + smoke publik 6/6 |
 | — | **Pencarian global — “Lihat semua”** — halaman hasil per tipe + paginasi untuk media, isu, dan Lensa | ✅ **Selesai** | 6 test baru + smoke 4/4 |
-| 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ⏳ **Menunggu persetujuan** | Rencana lengkap di bagian *Rencana Fitur — PWA*; belum ada kode |
+| 11 | **PWA (Progressive Web App)** — installable, offline shell, cache aman | ✅ **Selesai** | 7 test baru + smoke live 8/8 — lihat §Tahap 11 — PWA |
 
 Legenda: ✅ selesai · 🟡 sebagian · ⏳ belum
 
@@ -233,7 +233,7 @@ POST   /lensa/categories                         lensa.categories.store
 - Pemeriksaan piksel `icon-512.png`: `(256,54)` putih (cincin), `(256,92)` `#004AAD` (**lubang cincin**), `(256,180)` putih (tudung), `(256,300)` `#004AAD` (celah), `(186,242)` `#FDB715` (jendela TL), `(326,242)` putih (jendela TR)
 - Pemeriksaan visual PNG 512 & 32 px: siluet lentera (cincin–tudung–badan–alas) dan 4 jendela terbaca; favicon 32 px tetap terbaca dengan cincin dipertebal
 
-**Belum (menunggu Tahap 11):** `manifest.webmanifest`, service worker, meta `theme-color`, halaman `/offline`, tombol install.
+**PWA (Tahap 11, 12 Okt 2026):** `manifest.webmanifest`, service worker, meta `theme-color`, halaman `/offline`, dan tombol **Instal Aplikasi** sudah tersedia — lihat §Tahap 11 — PWA.
 
 ---
 
@@ -682,7 +682,7 @@ php artisan serve                    # jalankan aplikasi
 - [x] Mode pemantau publik tanpa login: `/pemantau`, `/pemantau/berita`, `/pemantau/berita/{news}`, `/pemantau/analisis`, `/pemantau/trend`. Memakai ulang controller + view admin lewat prop `monitor` dan route default `monitor=true`, dengan layout publik `x-layouts.monitor`.
 - [x] Read-only: tanpa tambah/ubah/hapus/ekspor; berita terhapus tidak tampil; detail tidak menampilkan “Diarsipkan oleh”/“Terakhir diperbarui”; tautan peringkat diarahkan ke `/pemantau/berita` (bukan `/news`).
 - [x] Semua aksi tulis tetap di balik middleware `auth` + `role` (diuji dari sisi guest).
-- [x] Animasi ringan CSS (reveal/float/pulse) dan menghormati `prefers-reduced-motion`. **GSAP/Motion/Lenis tidak dipasang** (tanpa dependency baru, menunggu persetujuan).
+- [x] Animasi ringan CSS (reveal/float/pulse) dan menghormati `prefers-reduced-motion`. **GSAP/Motion/Lenis tidak dipasang** saat itu (tanpa dependency baru) — ✅ **disetujui & dipasang pada Tahap 9c** (§Animasi GSAP/Motion/Lenis).
 - [x] `optimizedFallbacks: false` pada font Bunny agar `npm run build` tetap jalan tanpa paket opsional `fontaine`.
 - [x] 7 test baru `tests/Feature/PublicMonitorTest.php`; total **110 test / 428 asersi**.
 
@@ -994,11 +994,67 @@ php artisan serve                    # jalankan aplikasi
 
 ---
 
-## Rencana Fitur — PWA (Progressive Web App) ⏳
+## Tahap 11 — PWA (Progressive Web App) ✅
 
-> **Status:** rencana awal, **belum dieksekusi**. Menunggu koreksi/persetujuan pemilik proyek sebelum membuat aset ikon, service worker, atau perubahan layout.
+> **Status:** ✅ selesai (11a–11c) 12 Oktober 2026. **Asumsi yang dipakai (disetujui pemilik proyek):** `start_url` = beranda publik `/`, halaman pemantau **bisa dibuka offline**, tombol **Instal Aplikasi** di **beranda + login**. Tanpa package tambahan — manifest & service worker ditulis vanilla.
+
+### Implementasi
+
+- [x] **11a — Manifest & meta:** `public/manifest.webmanifest` (name, `short_name`, `start_url` `/`, `scope` `/`, `display` standalone, `theme_color` `#004AAD`, `background_color` `#FFFFFF`, ikon 192/512 + maskable + SVG, 2 *shortcut* ke pemantau/arsip)
+- [x] **11a — Meta bersama:** komponen `x-pwa-head` (manifest, `theme-color`, `application-name`, `mobile-web-app-capable`, `apple-mobile-web-app-*`) dipasang di **4 layout** (app, guest, monitor, landing)
+- [x] **11a — Halaman offline:** `GET /offline` (`offline`) + `resources/views/offline.blade.php` bergaya LENTERA (mark lentera, chip **Offline**, dua tombol, `noindex`, hanya `app.css` agar tetap tampil)
+- [x] **11a — Penyajian berkas:** `PwaController` (`manifest`, `serviceWorker`, `offline`) memastikan `application/manifest+json`, `text/javascript`, `Cache-Control` benar, dan `Service-Worker-Allowed: /`; berkas tetap ada di `public/` sehingga web server dapat melayaninya langsung
+- [x] **11b — Service worker:** `public/sw.js` — precache shell + CSS/JS halaman offline, cache-first aset, network-first halaman publik, network-only navigasi admin dengan fallback `/offline`, bypass non-GET/lintas origin/`range`/`Authorization`, pembersihan cache versi lama, pesan `SKIP_WAITING` & `CLEAR_CACHES`
+- [x] **11b — Runtime & update:** `resources/js/pwa.js` (registrasi SW hanya pada secure context, notifikasi **“Versi baru LENTERA tersedia”** + tombol *Muat ulang*/*Nanti*, banner offline otomatis, redirect dari `/offline` saat koneksi kembali)
+- [x] **11c — Tombol instal:** komponen `x-pwa-install` (tersembunyi sampai `beforeinstallprompt`, disembunyikan saat sudah standalone/terpasang) di **beranda** dan **login**
+- [x] **11c — CSP:** `worker-src 'self'` + `manifest-src 'self'` di `AddSecurityHeaders`
+- [x] **11c — Web server:** `public/.htaccess` menambah MIME `.webmanifest` + `Cache-Control` manifest/servis worker
+- [x] **Test:** `tests/Feature/Pwa/PwaTest.php` — 7 test
+
+### Strategi cache yang dipakai
+
+| Area | Strategi | Catatan |
+| --- | --- | --- |
+| `/build/*`, `/icons/*`, `/fonts/*`, `/favicon.ico` | **Cache-first** | Aset immutable/hash Vite |
+| `/offline` | **Precache** saat install | Termasuk CSS/JS yang dirujuk halaman offline |
+| `/`, `/pemantau`, `/pemantau/*` | **Network-first** + simpan salinan (maks 30 halaman) | Data publik tetap segar, tetap terbaca saat offline |
+| Navigasi admin/privat (`/dashboard`, `/news*`, `/users*`, `/lensa*`, `/search*`, …) | **Network-only**, fallback `/offline` | HTML admin **tidak pernah** disimpan |
+| XHR/ekspor/berkas Lensa privat, non-GET, lintas origin, `range`, `Authorization` | **Bypass** | Tidak ada kebocoran atau aksi tak terduga |
+
+### Berkas
+
+| Area | Berkas |
+| --- | --- |
+| Manifest & SW | `public/manifest.webmanifest`, `public/sw.js`, `public/.htaccess` |
+| Runtime | `resources/js/pwa.js` (+ input `vite.config.js`) |
+| Controller & rute | `app/Http/Controllers/PwaController.php`, `routes/web.php` (`pwa.manifest`, `pwa.service-worker`, `offline`) |
+| Komponen | `resources/views/components/{pwa-head,pwa-status,pwa-install}.blade.php` |
+| Halaman | `resources/views/offline.blade.php` |
+| Layout | `components/layouts/{app,guest,monitor}.blade.php`, `landing.blade.php`, `auth/login.blade.php` |
+| Keamanan | `app/Http/Middleware/AddSecurityHeaders.php` |
+| Test | `tests/Feature/Pwa/PwaTest.php` |
+
+### Bukti
+
+- `vendor\bin\pint` → PASS (126 berkas) · `vendor\bin\pest` → **272 passed (1310 assertions)** · `npm run build` → `pwa-BPWH865V.js` 1,84 kB, CSS 59,62 kB
+- Smoke live (`php artisan serve`): `/manifest.webmanifest` 200 + `application/manifest+json` (1.530 B) · `/sw.js` 200 + `application/javascript` (6.854 B) · `/offline` 200 (mark lentera, `noindex`, manifest) · `/`, `/login`, `/pemantau/berita` memuat `<link rel="manifest">`, `theme-color`, tombol instal, bundle `pwa-*` · CSP memuat `worker-src 'self'` & `manifest-src 'self'` — **8/8**
+- **Perbaikan tampilan tanpa CSS (mode `npm run dev`):** `public/hot` sempat berisi `http://[::1]:5173`; Chromium menolak literal IPv6 sebagai **sumber CSP tidak valid**, sehingga stylesheet + 4 skrip dev diblokir (halaman menjadi teks polos). Tindakan: (1) `vite.config.js` mengunci `server.host = 127.0.0.1`, `port 5173`, `strictPort`; (2) `ViteDevServer` mengabaikan host IPv6 agar CSP tidak pernah memuat token tidak valid; (3) `public/hot` basi dihapus sehingga aset build dipakai; (4) `img-src`/`font-src` juga mengizinkan origin dev. Verifikasi Chrome headless: `app-CoYN432N.css` 200 `text/css`, 0 resource `blockedReason=csp`, 0 error console — beranda, login, pemantau, offline tampil penuh gaya.
+- Feature test menutup: halaman offline, isi & ikon manifest (berkas benar-benar ada), header & isi service worker, meta di 4 layout, tombol instal, directive CSP
+
+### Batasan v1
+
+- Service worker hanya aktif pada **HTTPS** atau `localhost` (bukan `http://lentera.test`); tanpa itu aplikasi tetap berjalan normal, hanya fitur offline/instal yang tidak tersedia.
+- Belum ada push notification, background sync, atau penulisan/unggah saat offline.
+- Halaman pemantau yang di-cache berisi data **publik read-only**; area admin tidak pernah di-cache.
+- QA installability/offline di browser (Lighthouse, DevTools → Application) masih manual — belum ada Playwright/Dusk.
+
+---
+
+## Rencana Fitur — PWA (Progressive Web App) ✅ (arsip rencana)
+
+> **Status:** ✅ **sudah dieksekusi** sebagai **Tahap 11** (11a–11c) 12 Oktober 2026 — lihat §Tahap 11 — PWA. Bagian ini dipertahankan sebagai catatan rencana & keputusan awal.
 > **Brief logo (pengganti ikon bawaan):** [`LOGO-PROMPT.md`](LOGO-PROMPT.md) v2 — mencatat bahwa `public/favicon.ico` masih **0 byte (bawaan framework)**, memuat filosofi 7 poin, geometri final 512 px, dan prompt siap pakai untuk mark, maskable, favicon, serta monokrom.
-> **Status aset ikon:** ✅ **sudah dieksekusi** 12 Oktober 2026 — `public/icons/*` + `public/favicon.ico` tersedia dan sudah dipasang di 4 layout. Bentuk mark: **siluet lentera original** (v3) dengan 4 jendela, 1 gold. Yang belum: `manifest.webmanifest`, service worker, dan halaman `/offline`.
+> **Status aset ikon:** ✅ **sudah dieksekusi** 12 Oktober 2026 — `public/icons/*` + `public/favicon.ico` tersedia dan sudah dipasang di 4 layout. Bentuk mark: **siluet lentera original** (v3) dengan 4 jendela, 1 gold. `manifest.webmanifest`, service worker, dan halaman `/offline` juga sudah selesai (Tahap 11).
 
 ### Tujuan
 
@@ -1082,16 +1138,18 @@ GET /sw.js                       service worker (static file di public/, scope r
 4. Tidak menggunakan package PWA tambahan (manifest & service worker vanilla).
 5. Tidak ada push notification/background sync pada v1.
 
-### Pertanyaan untuk pemilik proyek
+### Pertanyaan untuk pemilik proyek ✅ (sudah dijawab 12 Okt 2026)
 
-1. `start_url` PWA sebaiknya **beranda publik** (`/`), **mode pemantau** (`/pemantau`), atau halaman lain?
-2. Apakah halaman **pemantau** perlu bisa dibuka **offline** (data terakhir), atau cukup shell + halaman offline saja?
-3. Tombol **Instal Aplikasi** cukup di beranda/login, atau juga di panel admin?
-4. Perlukan **push notification** (mis. berita baru/tindak lanjut) di masa depan? (v1: tidak)
+1. `start_url` PWA → ✅ **beranda publik `/`** (admin masuk lewat tombol login).
+2. Halaman **pemantau** offline → ✅ **ya**, data terakhir boleh dibaca (network-first + simpan salinan).
+3. Tombol **Instal Aplikasi** → ✅ **beranda + login** (tidak di panel admin).
+4. Push notification → ✅ **belum** untuk v1, dicatat sebagai ide opsional.
 5. ~~Setuju ikon PNG dibuat dari mark LENTERA (4 titik) dengan latar biru `#004AAD` + aksen kuning `#FDB715`?~~ ✅ **Sudah diputuskan & dieksekusi:** siluet lentera original (v3) — lihat §Logo & Ikon Aplikasi.
-6. Perlukan cache halaman **berita publik** (arsip/detail) saat offline, atau cukup halaman offline?
+6. Cache **berita publik** saat offline → ✅ **ya**, halaman publik & pemantau memakai network-first dengan salinan terakhir.
 
 ### Definition of Done (usulan)
+
+> ✅ **Semua kriteria di bawah sudah terpenuhi** pada Tahap 11 (12 Okt 2026) — lihat §Tahap 11 — PWA untuk bukti test/smoke.
 
 - Aplikasi lolos **installability** (manifest + ikon + service worker + HTTPS/localhost).
 - Saat offline: aset shell dimuat, halaman publik terakhir dapat dibuka (bila disetujui), dan halaman admin menampilkan fallback `/offline` tanpa membocorkan data.
@@ -1110,12 +1168,13 @@ GET /sw.js                       service worker (static file di public/, scope r
 
 ## Pengembangan Lanjutan (opsional)
 
-Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
+Semua item gap awal sudah selesai (termasuk **PWA Tahap 11**). Ide opsional berikutnya (belum diminta):
 
-- Uji browser end-to-end (Playwright/Dusk) — butuh dependency baru.
+- Uji browser end-to-end (Playwright/Dusk) — butuh dependency baru; juga untuk QA installability/offline PWA.
 - CSP berbasis nonce untuk menghapus `'unsafe-inline'`/`'unsafe-eval'` (perlu refactor skrip inline & build Alpine).
 - Reset kata sandi mandiri — di luar cakupan PRD v1.
-- **LENSA lanjutan:** multi-file/galeri per kegiatan, tampilan read-only untuk Pemantau, pencarian/pindah folder, halaman kelola kategori, thumbnail video otomatis.
+- **PWA lanjutan:** push notification (berita baru/tindak lanjut), background sync, halaman offline kustom per modul.
+- **LENSA lanjutan:** multi-file/galeri per kegiatan, pencarian/pindah folder antar periode, thumbnail video otomatis.
 
 ---
 
@@ -1145,25 +1204,26 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 20 | Animasi (permintaan pemilik proyek) | **GSAP ^3.15 + Motion ^15 + Lenis ^1.3** terpasang (Tahap 9c); hanya dimuat di beranda, login, dan pemantau; panel admin tanpa bundle motion; `prefers-reduced-motion` mematikan animasi & smooth scroll |
 | 21 | Clustering | Stopword Indonesia di `app/Support/IndonesianStopwords.php`; TF-IDF + cosine similarity + agglomerative average linkage; ambang default 0,30 (0,10–0,80); maks 500 berita terbaru; label 3 kata; simpan hanya hasil terakhir; “Tidak terkelompok” disimpan sebagai cluster khusus |
 | 22 | Kelola akun | CRUD `/users` khusus Superuser; username & email huruf kecil; sandi minimal 8 karakter + konfirmasi; hapus ditolak bila akun dipakai login / punya berita / pembuat clustering terakhir / Superuser terakhir |
-| 23 | Keamanan | Hapus permanen hanya untuk berita ter-soft delete; FormRequest tulis memeriksa peran; CSRF & escape Blade default Laravel; rekomendasi header keamanan + throttle clustering menunggu persetujuan |
+| 23 | Keamanan | Hapus permanen hanya untuk berita ter-soft delete; FormRequest tulis memeriksa peran; CSRF & escape Blade default Laravel; header keamanan (`AddSecurityHeaders`) + throttle clustering **sudah dipasang** pada Tahap 9a; CSP ditambah `worker-src`/`manifest-src` pada Tahap 11 |
 | 24 | Dokumentasi | `README.md` berbahasa Indonesia sebagai panduan operasional; spesifikasi di `PRD.md`; status pekerjaan di `PROGRESS.md` |
 | 25 | Berita terhapus | Halaman `/news/trash` (Superuser & Admin): 20 baris/halaman + pencarian, tombol **Pulihkan**, dan **Hapus permanen** khusus Superuser (kembali ke halaman trash setelahnya) |
 | 26 | Beranda publik | Cuplikan **5 berita terbaru** dari `NewsStatsService::latestNews([], 5)`; berita terhapus tidak ditampilkan |
 | 27 | Status akun | `users.is_active` default aktif; toggle di `/users` lewat `PATCH /users/{id}/status` khusus Superuser; login & sesi akun nonaktif langsung dicabut |
-| 28 | Header keamanan | `AddSecurityHeaders` global: nosniff, XFO DENY, Referrer-Policy, Permissions-Policy, COOP, HSTS saat HTTPS, CSP (unsafe-inline/eval untuk Alpine & Chart inline); origin Vite dev hanya di `local` |
+| 28 | Header keamanan | `AddSecurityHeaders` global: nosniff, XFO DENY, Referrer-Policy, Permissions-Policy, COOP, HSTS saat HTTPS, CSP (unsafe-inline/eval untuk Alpine & Chart inline); origin Vite dev hanya di `local`, **dibaca dari `public/hot`** (`ViteDevServer`) pada `style`/`script`/`font`/`img`/`connect`/`worker`, dan **host IPv6 diabaikan** (literal `[::1]` bukan sumber CSP valid) — Vite dikunci ke `127.0.0.1:5173` |
 | 29 | Throttle clustering | `POST /clustering` maksimal **5 percobaan/menit** per akun+IP |
 | 30 | Font & motion | Instrument Sans self-host di `resources/fonts`; `public-motion.js` (GSAP/Motion/Lenis) hanya di layout publik/guest/pemantau |
 | 31 | LENSA — struktur | Tabel `lensa_categories`, `lensa_folders` (judul unik per tahun+bulan), `lensa_documents`; **satu file per entri** |
-| 32 | LENSA — akses | Hanya Superuser & Admin; Pemantau/publik belum bisa melihat |
+| 32 | LENSA — akses | Superuser & Admin untuk tulis; **Pemantau/publik** mendapat tampilan read-only (Tahap lanjutan 12 Okt 2026) |
 | 33 | LENSA — berkas | Disk privat `local`, nama UUID, MIME divalidasi server, foto ≤10 MB / video ≤50 MB, route file ber-auth + Range |
 | 34 | LENSA — hapus | Folder hanya bisa dihapus bila kosong; hapus dokumentasi ikut menghapus berkas |
-| 35 | LENSA — kategori | Ditambah dari modal form dokumentasi (nama unik); belum ada halaman kelola kategori |
+| 35 | LENSA — kategori | Ditambah dari modal form dokumentasi (AJAX, tanpa reload) + **halaman kelola kategori** `/lensa/categories` (cari/ubah/hapus, hapus ditolak bila terpakai) |
 | 36 | Kategori berita | Daftar baru: Pemeriksaan, Kegiatan BPK, Hasil Pemeriksaan, Pengelolaan Keuangan Daerah, Kelembagaan dan Edukasi Publik, Sumber Berita, Pengaduan Masyarakat, Sosial Media; migrasi memetakan 5 kategori lama; “Semua Kategori” hanya opsi filter |
 | 37 | Pencarian global | `/search` di topbar admin/Superuser; berita/kategori/media/isu/folder & dokumentasi Lensa; akun hanya untuk Superuser; maks 5 hasil per grup + “Lihat semua” ke halaman lengkap terpaginasikan |
+| 38 | PWA (Tahap 11) | Manifest + service worker **vanilla** (tanpa package); `start_url` `/`; publik/pemantau **network-first** sehingga tetap terbaca offline, admin **network-only** + fallback `/offline`; tombol instal di beranda & login; service worker hanya aktif di HTTPS/localhost; tanpa push notification/background sync; cache diberi prefix versi `lentera-v1-*` |
 
 ---
 
-## Inventaris Test (254 test / 1225 asersi)
+## Inventaris Test (272 test / 1310 asersi)
 
 | Berkas | Jumlah | Cakupan |
 | --- | --- | --- |
@@ -1192,6 +1252,8 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | `tests/Feature/Lensa/LensaCategoryTest.php` | 9 | Guard guest, daftar + jumlah pemakaian (admin & superuser), pencarian, ubah nama + normalisasi spasi, unik abaikan diri sendiri, hapus kategori tak terpakai, hapus ditolak bila terpakai, tambah via AJAX 201, error validasi JSON 422 |
 | `tests/Feature/Lensa/LensaMonitorTest.php` | 6 | Galeri publik tanpa aksi tulis & tanpa nama pengarsip, empty state periode kosong, menu Lensa di layout pemantau, berkas publik 200, berkas hilang 404, rute berkas admin tetap butuh login |
 | `tests/Feature/Search/SearchPaginationTest.php` | 6 | Tautan “Lihat semua” semua grup, paginasi media 20/halaman (25 data), tipe akun hanya Superuser (403 untuk Admin), tipe tidak dikenal 404, kata kunci kosong redirect, empty state per tipe |
+| `tests/Feature/Pwa/PwaTest.php` | 7 | Halaman `/offline` + `noindex`, manifest (`short_name`, `start_url`, `scope`, `display`, warna, ikon 192/512/maskable + berkas ada), `/sw.js` header & isi (versi cache, offline, pemantau, build, `SKIP_WAITING`, `CLEAR_CACHES`, bypass `range`, normalisasi URL aset), manifest + `theme-color` + banner di 3 layout publik, layout admin, tombol instal beranda & login, CSP `worker-src`/`manifest-src` |
+| `tests/Feature/Security/ViteDevServerTest.php` | 11 | Normalisasi URL Vite (`127.0.0.1`, `localhost`, https, spasi/slash, invalid, kosong), **IPv6 literal ditolak** (loopback & wildcard), origin dari berkas `hot` + padanan `ws://`, IPv6 dari `hot` tidak pernah masuk CSP, fallback origin default saat `hot` tidak ada |
 
 ---
 
@@ -1231,6 +1293,8 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 | 12 Okt 2026 | **LENSA — kategori kegiatan:** halaman kelola (cari/ubah/hapus) + tambah kategori via AJAX tanpa reload, guard hapus kategori terpakai, build CSS stabil 57,97 kB | **242 test lulus (1167 assertions)**, smoke AJAX 6/6 |
 | 12 Okt 2026 | **LENSA untuk Pemantau:** galeri publik read-only (bulan, folder, berkas dengan Range), menu pemantau, tanpa aksi tulis & tanpa nama pengarsip | **248 test lulus (1196 assertions)**, smoke publik 6/6 |
 | 12 Okt 2026 | **Pencarian global — lihat semua:** halaman hasil per tipe `?type=` untuk media/isu/Lensa dengan paginasi 20/halaman, tipe akun hanya Superuser, komponen hasil bersama | **254 test lulus (1225 assertions)**, smoke 4/4 |
+| 12 Okt 2026 | **Tahap 11 — PWA:** manifest + ikon, meta & `theme-color` di 4 layout, halaman `/offline`, service worker vanilla (precache shell, cache-first aset, network-first publik, network-only admin + fallback offline), update toast, banner offline, tombol **Instal Aplikasi** di beranda & login, CSP `worker-src`/`manifest-src`, `.htaccess` MIME/cache | **261 test lulus (1293 assertions)**, `pwa-*.js` 1,84 kB, smoke live 8/8 |
+| 12 Okt 2026 | **Perbaikan tampilan tanpa CSS saat `npm run dev`:** `public/hot` berisi `http://[::1]:5173`; Chromium menolak literal IPv6 sebagai sumber CSP sehingga stylesheet + 4 skrip dev diblokir. Vite dikunci ke `127.0.0.1:5173` (`strictPort`), `ViteDevServer` mengabaikan host IPv6, `public/hot` basi dihapus agar aset build dipakai, `img-src`/`font-src` ikut mengizinkan origin dev | **272 test lulus (1310 assertions)**, verifikasi Chrome headless 4/4 halaman ter-render penuh, 0 error CSP |
 
 ---
 
@@ -1252,8 +1316,12 @@ Semua item gap awal sudah selesai. Ide opsional berikutnya (belum diminta):
 14. **GSAP, Motion, dan Lenis terpasang** (`gsap ^3.15.1`, `motion ^15.0.2`, `lenis ^1.3.30`). `public-motion.js` hanya dimuat di layout beranda, login, dan pemantau; jangan mengimpor di `app.js` agar panel admin tetap ringan. Semua animasi/smooth scroll wajib dimatikan saat `prefers-reduced-motion: reduce`.
 15. Kelola kategori & hapus permanen berita hanya untuk peran berhak; cek ulang middleware saat menambah rute baru.
 16. **Mode pemantau** memakai ulang controller + view admin dengan prop `monitor` dan route default `monitor=true`. Saat menambah halaman admin baru, jangan menautkannya ke area publik tanpa prop tersebut. View read-only tidak boleh memuat tombol tambah/ubah/hapus/ekspor dan tidak menampilkan data internal (mis. nama pengarsip).
-17. `vite.config.js` tidak lagi memakai plugin font Bunny; font Instrument Sans di-self-host di `resources/fonts`. Entry `public-motion` ditambahkan ke `input` Vite dan hanya direferensikan layout publik.
+17. `vite.config.js` tidak lagi memakai plugin font Bunny; font Instrument Sans di-self-host di `resources/fonts`. Entry `public-motion` dan `pwa` ditambahkan ke `input` Vite; `public-motion.js` hanya direferensikan layout publik, sedangkan `pwa.js` dimuat di **semua** layout.
 18. **Login memakai `users.username`** (unik, huruf kecil, dicocokkan case-insensitive setelah `trim`). Email tetap ada di tabel untuk data akun, tetapi tidak boleh dipakai untuk autentikasi; jangan mengembalikan input email ke form login. Akun lama di-backfill otomatis oleh migrasi `2026_09_12_000001_add_username_to_users_table`.
+19. **PWA (Tahap 11):** manifest & service worker **vanilla** di `public/`, dirujuk rute cadangan `PwaController`. Saat menambah halaman publik baru, pastikan path-nya masuk `isPublicPage()` di `sw.js` bila ingin terbaca offline; halaman privat **jangan** pernah ditambahkan ke daftar cache. Naikkan `VERSION` di `sw.js` saat strategi cache berubah agar cache lama dibersihkan.
+20. **Service worker hanya aktif di HTTPS/localhost.** `http://lentera.test` (Laragon tanpa TLS) tetap berjalan normal, tetapi fitur instal/offline tidak tersedia — gunakan HTTPS atau `php artisan serve` (`http://localhost:8000`) saat menguji PWA.
+21. Halaman `/offline` hanya memuat `app.css` (tanpa JS) dan **wajib tetap dapat dirender tanpa database**; jangan menambahkan query ke view tersebut karena halaman ini di-precache dan ditampilkan saat offline.
+22. **`npm run dev` vs `npm run build`:** server dev Vite **dikunci ke `127.0.0.1:5173`** (`strictPort`) karena Chromium menganggap literal IPv6 (`http://[::1]:5173`) sebagai sumber CSP **tidak valid** — satu token tidak valid membuat seluruh `style-src`/`script-src` ditolak dan halaman tampil tanpa CSS. CSP membaca origin dari `public/hot` (`App\Support\ViteDevServer`) tetapi **mengabaikan host IPv6**. Bila tampilan tiba-tiba tanpa CSS: pastikan `public/hot` berisi `http://127.0.0.1:5173`; bila dev tidak dipakai, hapus `public/hot` lalu jalankan `npm run build`.
 19. **Clustering** hanya menyimpan hasil terakhir: proses baru menghapus `cluster_runs` lama (cascade ke `clusters` dan `cluster_news`). Berita terhapus tidak diproses dan otomatis tidak tampil di relasi cluster. Ambang di-clamp ke 0,10–0,80 dan maksimal 500 berita terbaru per proses. Stopword ada di `app/Support/IndonesianStopwords.php`; jangan memindahkan logika agregasi ke view.
 20. **Kelola akun (Tahap 7a)** memakai `UserService`: username/email selalu disimpan huruf kecil tanpa spasi tepi; sandi di-hash oleh cast `hashed`; hapus akun ditolak bila akun sedang dipakai login, sudah mengarsipkan berita (termasuk terhapus), menjadi pembuat hasil clustering terakhir, atau Superuser terakhir. **Nonaktifkan akun** sudah tersedia sejak Tahap 8c (`users.is_active` + middleware `EnsureUserIsActive`).
 21. **Keamanan (Tahap 7c + 9a):** jangan memakai `{!! !!}` untuk data pengguna; semua input masuk lewat `validated()`. `DELETE /news/{id}/force` hanya untuk berita yang sudah di-soft delete (404 bila masih aktif). FormRequest tulis memeriksa peran sebagai lapisan kedua. Header keamanan (CSP/XFO/Referrer/Permissions/COOP) ditambahkan global, `POST /clustering` dibatasi 5×/menit. CSP masih memakai `'unsafe-inline'`/`'unsafe-eval'` karena Alpine & skrip Chart inline; nonce-based CSP dicatat sebagai ide opsional.

@@ -1,0 +1,54 @@
+{
+    "id": "/",
+    "name": "LENTERA — Lensa Tren dan Analisis Pemberitaan",
+    "short_name": "LENTERA",
+    "description": "Pemantauan berita, analisis isu, dan tren pemberitaan BPK RI Perwakilan Provinsi Kalimantan Barat.",
+    "lang": "id",
+    "dir": "ltr",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "display_override": ["standalone", "minimal-ui"],
+    "orientation": "any",
+    "background_color": "#FFFFFF",
+    "theme_color": "#004AAD",
+    "categories": ["news", "government", "productivity"],
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/icons/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Mode Pemantau",
+            "short_name": "Pemantau",
+            "url": "/pemantau"
+        },
+        {
+            "name": "Arsip Berita",
+            "short_name": "Berita",
+            "url": "/pemantau/berita"
+        }
+    ]
+}

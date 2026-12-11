@@ -6,6 +6,10 @@
 *.md diff=markdown
 *.php diff=php
 
+# Berkas build container harus tetap LF agar entrypoint shell valid di Linux.
+Dockerfile text eol=lf
+docker/* text eol=lf
+
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore

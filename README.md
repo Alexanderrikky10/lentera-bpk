@@ -29,6 +29,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 - [Perintah Harian](#perintah-harian)
 - [Teknologi](#teknologi)
 - [Keamanan](#keamanan)
+- [PWA (Instal & Offline)](#pwa-instal--offline)
 - [Checklist Produksi](#checklist-produksi)
 - [Dokumentasi](#dokumentasi)
 
@@ -46,6 +47,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 | 👥 | **Akun & Peran** | Superuser mengelola akun, menonaktifkan akun (login & sesi langsung dicabut), serta menghapus permanen berita. |
 | 🔎 | **Pencarian global** | Topbar mencari berita, kategori, media, isu, folder/dokumentasi Lensa, dan akun (khusus Superuser), dengan **“Lihat semua” + halaman hasil terpaginasikan** per jenis. |
 | 🔐 | **Keamanan** | CSRF, rate limit login, otorisasi peran, escape Blade, header keamanan + CSP, throttle clustering, serta **halaman error kustom** 403/404/419/429/500/503 yang tidak membocorkan detail internal. |
+| 📲 | **PWA** | Dapat **dipasang** di Android/desktop/iOS, halaman publik & pemantau tetap terbaca saat **offline**, area admin selalu network-only, dan pembaruan service worker memberi notifikasi muat ulang. |
 
 ## Peran dan Akses
 
@@ -113,7 +115,7 @@ php artisan serve
 Buka **http://localhost:8000**.
 
 > [!TIP]
-> Untuk pengembangan dengan hot reload, jalankan `php artisan serve` dan `npm run dev` di dua terminal — atau satu perintah `composer run dev`.
+> Untuk pengembangan dengan hot reload, jalankan `php artisan serve` dan `npm run dev` di dua terminal — atau satu perintah `composer run dev`. Server dev Vite selalu berjalan di **`http://127.0.0.1:5173`** (bukan `[::1]`) agar aset dev tidak diblokir CSP.
 
 <details>
 <summary><strong>⚙️ Konfigurasi <code>.env</code> penting</strong></summary>
@@ -192,11 +194,12 @@ php artisan db:seed --class=LocalSampleSeeder --force
 | Basis data | MySQL 8.0.30 (Laragon); test memakai SQLite in-memory |
 | Frontend | Blade · Vite 8 · Tailwind CSS 4 · Alpine.js 3.15 · Chart.js 4.5 |
 | Animasi publik | GSAP 3.15 · Motion 15 · Lenis 1.3 (hanya beranda, login, pemantau) |
-| Test | Pest 4 — **254 test / 1225 asersi** |
+| PWA | Manifest + service worker vanilla (`public/manifest.webmanifest`, `public/sw.js`, `resources/js/pwa.js`) |
+| Test | Pest 4 — **272 test / 1310 asersi** |
 | Zona waktu / locale | `Asia/Pontianak` / `id` |
 | Pola arsitektur | Controller → Service → Model; semua agregasi lewat `NewsStatsService` |
 
-Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resources/fonts`). Halaman publik memakai `resources/js/public-motion.js`; panel admin memakai `resources/js/app.js` saja.
+Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resources/fonts`). Halaman publik memakai `resources/js/public-motion.js`; panel admin memakai `resources/js/app.js` saja. Semua layout juga memuat `resources/js/pwa.js` (registrasi service worker, prompt instal, banner offline).
 
 ## Keamanan
 
@@ -212,6 +215,47 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 > [!NOTE]
 > CSP masih mengizinkan `'unsafe-inline'`/`'unsafe-eval'` karena Alpine.js dan konfigurasi Chart.js ditulis inline. Peningkatan opsional: CSP berbasis nonce.
 
+- **PWA tidak menyimpan data privat**: service worker hanya meng-cache aset statis dan halaman **publik/pemantau read-only**. Navigasi admin, ekspor CSV, pencarian, dan berkas Lensa privat selalu langsung ke jaringan (bila offline dialihkan ke `/offline`).
+- **CSP** memuat `worker-src 'self'` dan `manifest-src 'self'` sehingga service worker hanya boleh dari origin aplikasi.
+- **Origin Vite dev** (`npm run dev`) dibaca dari `public/hot` lewat `App\Support\ViteDevServer`, tetapi **host IPv6 diabaikan** karena Chromium menganggap `http://[::1]:5173` sumber CSP **tidak valid** (satu token tidak valid membuat seluruh `style-src`/`script-src` ditolak). Server dev karena itu dikunci ke **`127.0.0.1:5173`** (`strictPort`) di `vite.config.js`; di produksi origin dev tidak pernah ditambahkan.
+
+## PWA (Instal & Offline)
+
+LENTERA adalah **Progressive Web App**: bisa dipasang seperti aplikasi dan halaman publiknya tetap terbaca saat koneksi terputus. Manifest & service worker ditulis vanilla — **tanpa package tambahan**.
+
+| Bagian | Keterangan |
+| --- | --- |
+| Manifest | `/manifest.webmanifest` — `start_url` `/`, `display` standalone, `theme_color` `#004AAD`, ikon 192/512 + maskable |
+| Service worker | `/sw.js` (scope `/`), versi cache `lentera-v1-*` |
+| Offline | `/offline` — halaman fallback bergaya LENTERA, di-precache saat install |
+| Banner & update | Banner “Anda sedang offline” + notifikasi “Versi baru LENTERA tersedia” (tombol **Muat ulang**) |
+
+**Cara memasang**
+
+1. Buka beranda `/` atau `/login` lewat **HTTPS** (atau `http://localhost`).
+2. Klik tombol **Instal Aplikasi** yang muncul otomatis (Chrome/Edge/Android).
+3. iOS/Safari: menu **Share → Add to Home Screen** (tombol install tidak tersedia di Safari).
+
+**Perilaku saat offline**
+
+| Area | Perilaku |
+| --- | --- |
+| Beranda `/`, mode pemantau `/pemantau/*` | **Network-first** — data terbaru diutamakan; bila offline memakai salinan terakhir (maks 30 halaman) atau halaman `/offline` |
+| Aset `/build/*`, ikon, font | **Cache-first** — cepat dan hemat kuota |
+| Admin (`/dashboard`, `/news`, `/users`, `/lensa`, `/search`, …), ekspor, berkas privat | **Network-only** — tidak pernah disimpan di perangkat |
+| Request non-GET, lintas origin, `range`/`Authorization` | **Bypass** langsung ke jaringan |
+
+**Memperbarui versi setelah deploy**
+
+Service worker baru terpasang otomatis, lalu notifikasi “Versi baru LENTERA tersedia” muncul — klik **Muat ulang**. Jika perlu memaksa: DevTools → **Application → Service Workers → Update**, atau **Application → Storage → Clear site data**.
+
+**Menguji manual**
+
+1. `npm run build` lalu buka aplikasi lewat HTTPS/localhost.
+2. DevTools → **Application** → cek **Manifest** (tanpa error, ikon tampil) dan **Service Workers** (`/sw.js` berstatus *activated*).
+3. Mode **Offline** di tab **Network**, lalu buka `/`, `/pemantau/berita` (tetap tampil) dan `/dashboard` (dialihkan ke `/offline`).
+4. Pastikan **Cache Storage** hanya berisi `lentera-v1-shell`, `lentera-v1-assets`, dan `lentera-v1-pages` — tidak ada HTML admin.
+
 ## Checklist Produksi
 
 - [ ] `.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`
@@ -225,6 +269,8 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 - [ ] Pastikan `storage/` dan `bootstrap/cache/` dapat ditulis web server
 - [ ] `upload_max_filesize` dan `post_max_size` PHP ≥ **50M** (untuk video Lensa)
 - [ ] HSTS aktif otomatis saat request HTTPS
+- [ ] **PWA aktif** — buka DevTools → Application: `/manifest.webmanifest` terbaca, `/sw.js` berstatus *activated* (butuh HTTPS)
+- [ ] **Deploy Railway** — ikuti [`DEPLOY-RAILWAY.md`](DEPLOY-RAILWAY.md) (Dockerfile, variabel, volume `/var/www/html/storage/app/private`, healthcheck `/up`)
 
 > [!IMPORTANT]
 > Jangan commit `.env` atau kredensial. File `.env`, `vendor/`, `node_modules/`, dan `public/build` sudah di-ignore.
@@ -237,11 +283,16 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 | `SQLSTATE[HY000] [2002]` / koneksi ditolak | MySQL belum berjalan — **Start All** di Laragon atau jalankan `mysqld.exe` manual |
 | `Vite manifest not found` | Aset belum dibuild — `npm run build` (atau jalankan `npm run dev`) |
 | Aset/CSS hilang setelah `npm run dev` dihentikan | File `public/hot` masih ada — hapus file tersebut atau jalankan `npm run build` |
+| Halaman tampil tanpa CSS saat `npm run dev` | Periksa `public/hot` — isinya harus `http://127.0.0.1:5173`. Bila berisi `http://[::1]:5173` (IPv6), browser memblokir CSS/JS karena literal IPv6 tidak valid di CSP: jalankan ulang `npm run dev` (Vite dikunci ke `127.0.0.1:5173`), lalu **muat ulang** halaman (Ctrl+F5) |
 | Perubahan `.env` tidak terbaca | Cache konfigurasi — `php artisan config:clear` |
 | Login gagal padahal akun ada | Login memakai **username**, bukan email; pastikan akun berstatus **Aktif** |
 | Data contoh tidak muncul | Jalankan `php artisan db:seed --class=LocalSampleSeeder --force`; pastikan `APP_ENV` bukan `production` |
 | Upload foto/video Lensa gagal / 413 | Perbesar `upload_max_filesize` dan `post_max_size` (≥ 50 MB) di php.ini, lalu restart web server/PHP |
 | Test gagal karena config cache | `composer test` sudah menjalankan `config:clear`; manual: `php artisan config:clear` |
+| Manifest/service worker PWA 404 | Jalankan `npm run build`; pastikan `public/manifest.webmanifest` dan `public/sw.js` ada, serta web server meneruskan request ke `public/` |
+| Tombol **Instal Aplikasi** tidak muncul | Butuh **HTTPS/localhost** + browser Chromium; Safari memakai **Share → Add to Home Screen**; tombol hanya tampil setelah event `beforeinstallprompt` |
+| Offline/instal tidak berfungsi di `http://lentera.test` | Service worker wajib *secure context* — pakai HTTPS atau `http://localhost` |
+| Versi lama masih tampil setelah deploy | Klik **Muat ulang** pada notifikasi pembaruan, atau DevTools → Application → **Clear site data** |
 
 </details>
 
@@ -252,7 +303,7 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 app/
 ├─ Http/
 │  ├─ Controllers/      # Dashboard, News, Analysis, Trend, Clustering,
-│  │                    # Category, User, Landing, Auth
+│  │                    # Category, User, Landing, Auth, Pwa
 │  ├─ Middleware/       # Role, status akun aktif, header keamanan
 │  └─ Requests/         # Validasi form & filter
 ├─ Models/              # User, News, Media, Category, Issue, ClusterRun, Cluster,
@@ -272,11 +323,15 @@ resources/
 ├─ fonts/               # Instrument Sans (400/500/600/700)
 ├─ js/app.js            # Alpine + Chart.js (admin)
 ├─ js/public-motion.js  # GSAP + Motion + Lenis (publik)
+├─ js/pwa.js            # Service worker, prompt instal, banner offline
 └─ views/               # Blade admin, pemantau, auth, landing, lensa
 
 tests/Feature/          # Auth, News, Category, Dashboard, Analysis, Trend,
-                        # Clustering, Lensa, PublicMonitor, User, Seeders, Security
+                        # Clustering, Lensa, PublicMonitor, User, Seeders,
+                        # Security, Pwa
 
+public/manifest.webmanifest  # Manifest PWA (start_url /, ikon 192/512/maskable)
+public/sw.js                 # Service worker vanilla (cache shell & halaman publik)
 public/icons/           # Ikon LENTERA: SVG sumber + PNG 512/192/180/16/32/48
 public/favicon.ico      # multi-ukuran 16/32/48 (bukan placeholder bawaan)
 ```
@@ -288,11 +343,12 @@ public/favicon.ico      # multi-ukuran 16/32/48 (bukan placeholder bawaan)
 | Berkas | Isi |
 | --- | --- |
 | [`PRD.md`](PRD.md) | Spesifikasi produk, aturan data, panduan desain, dan tahapan |
+| [`DEPLOY-RAILWAY.md`](DEPLOY-RAILWAY.md) | Panduan deploy ke Railway: Dockerfile, variabel lingkungan, volume, healthcheck, troubleshooting |
 | [`PROGRESS.md`](PROGRESS.md) | Status pekerjaan, keputusan, bukti test, dan catatan risiko |
 | [`LOGO-PROMPT.md`](LOGO-PROMPT.md) | Brief & prompt logo/ikon: filosofi lentera, geometri final 512 px, catatan keaslian (tanpa jiplakan), dan varian PWA |
 | [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md) | Panduan pengembangan (Laravel Boost tidak dipasang sesuai keputusan proyek) |
 
-**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun), hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis), fitur **LENSA** (galeri dokumentasi foto/video per bulan, dropdown tahun 2000–sekarang, **kelola kategori kegiatan**, **tampilan pemantau read-only**), **revisi kategori berita** (8 kategori baru), **pencarian global** (ringkasan + **halaman lengkap terpaginasikan**), **logo & ikon aplikasi** (siluet lentera original — tanpa aset stock — menggantikan placeholder bawaan framework), dan **halaman error kustom** (403/404/419/429/500/503). Test terakhir **254 passed (1225 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
+**Status:** seluruh tahap PRD **0–7** selesai, ditambah penyempurnaan **8a–8c** (berita terbaru, halaman berita terhapus, status akun), hardening **9a–9c** (header keamanan, throttle clustering, self-host font, GSAP/Motion/Lenis), fitur **LENSA** (galeri dokumentasi foto/video per bulan, dropdown tahun 2000–sekarang, **kelola kategori kegiatan**, **tampilan pemantau read-only**), **revisi kategori berita** (8 kategori baru), **pencarian global** (ringkasan + **halaman lengkap terpaginasikan**), **logo & ikon aplikasi** (siluet lentera original — tanpa aset stock — menggantikan placeholder bawaan framework), **halaman error kustom** (403/404/419/429/500/503), dan **PWA Tahap 11** (installable, halaman publik/pemantau terbaca offline, area admin network-only, notifikasi pembaruan). Test terakhir **272 passed (1310 assertions)** — lihat [`PROGRESS.md`](PROGRESS.md).
 
 ---
 

@@ -1,0 +1,36 @@
+# VCS & lingkungan lokal
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+.env
+.env.*
+.env.railway.example
+node_modules
+vendor
+public/hot
+public/storage
+public/build
+
+# Isi storage lokal tidak boleh masuk image
+storage/app/private/*
+storage/app/public/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+!storage/app/private/.gitignore
+!storage/app/public/.gitignore
+!storage/framework/cache/.gitignore
+!storage/framework/sessions/.gitignore
+!storage/framework/views/.gitignore
+!storage/logs/.gitignore
+
+# Cache lokal (config/route/view) jangan ikut ter-copy
+bootstrap/cache/*.php
+
+# Tidak diperlukan saat runtime
+tests
+phpunit.xml
+*.md

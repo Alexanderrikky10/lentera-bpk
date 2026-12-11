@@ -12,12 +12,19 @@ use App\Http\Controllers\LensaController;
 use App\Http\Controllers\LensaDocumentController;
 use App\Http\Controllers\LensaFolderController;
 use App\Http\Controllers\NewsController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\TrendController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Beranda publik (sebelum login) dengan ringkasan arsip.
 Route::get('/', LandingController::class)->name('landing');
+
+// PWA — manifest & service worker (berkas statis di public/, rute sebagai cadangan
+// saat web server tidak melayani berkas langsung) + halaman fallback offline.
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.service-worker');
+Route::get('/offline', [PwaController::class, 'offline'])->name('offline');
 
 // Mode pemantau publik: baca-saja, tanpa login, tanpa aksi tulis & ekspor.
 Route::prefix('pemantau')->name('pemantau.')->group(function () {

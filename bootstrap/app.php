@@ -26,6 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureUserIsActive::class,
         ]);
+
+        // Railway (seperti proxy/load balancer lain) mengakhiri TLS sebelum
+        // request mencapai container. Percayai header X-Forwarded-* agar
+        // Request::isSecure(), URL aset, cookie sesi, dan HSTS memakai https.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

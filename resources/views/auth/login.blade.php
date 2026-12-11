@@ -123,6 +123,11 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                 </svg>
             </a>
+
+            <x-pwa-install
+                label="Instal Aplikasi"
+                class="mt-3 w-full rounded-xl border border-brand/25 bg-brand/[0.06] px-3.5 py-2.5 text-[12.5px] font-semibold text-brand transition hover:border-brand/40 hover:bg-brand/10"
+            />
         </div>
 
         <p class="mt-5 text-center text-[11.5px] text-white/55">Lensa Tren dan Analisis Pemberitaan</p>

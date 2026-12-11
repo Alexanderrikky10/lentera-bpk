@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ViteDevServer;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,11 +42,15 @@ class AddSecurityHeaders
 
     /**
      * Content-Security-Policy dasar; origin Vite dev hanya diizinkan di lokal.
+     *
+     * Origin diambil dari `public/hot` (lihat ViteDevServer) agar Vite yang
+     * mengikat host ke `localhost`, `127.0.0.1`, atau `[::1]` tetap diizinkan
+     * dan aset CSS/JS dev tidak diblokir browser.
      */
     protected function contentSecurityPolicy(bool $secure): string
     {
         $devSources = app()->environment('local')
-            ? ' http://localhost:5173 http://127.0.0.1:5173 ws://localhost:5173 ws://127.0.0.1:5173'
+            ? ' '.implode(' ', ViteDevServer::sources())
             : '';
 
         $directives = [
@@ -54,11 +59,14 @@ class AddSecurityHeaders
             "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
-            "img-src 'self' data:",
-            "font-src 'self' data:",
+            "img-src 'self' data:".$devSources,
+            "font-src 'self' data:".$devSources,
             "style-src 'self' 'unsafe-inline'".$devSources,
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'".$devSources,
             "connect-src 'self'".$devSources,
+            // PWA: service worker & manifest hanya dari origin aplikasi sendiri.
+            "worker-src 'self'".$devSources,
+            "manifest-src 'self'",
         ];
 
         if ($secure) {

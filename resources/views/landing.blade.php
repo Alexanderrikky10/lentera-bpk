@@ -17,8 +17,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <x-pwa-head />
     <title>LENTERA — Lensa Tren dan Analisis Pemberitaan</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js', 'resources/js/pwa.js'])
 </head>
 <body class="min-h-screen bg-[#04357f] text-white antialiased">
     <div class="landing-bg relative flex min-h-screen flex-col overflow-hidden">
@@ -147,6 +148,11 @@
                                 <span class="text-center leading-snug">Masuk sebagai Admin atau Superuser</span>
                             </a>
                         @endauth
+
+                        <x-pwa-install
+                            label="Instal Aplikasi"
+                            class="w-full rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[13px] font-semibold text-white backdrop-blur transition hover:-translate-y-0.5 hover:border-white/60 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-[#04357f]"
+                        />
                     </div>
 
                     <p class="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-white/50">
@@ -204,6 +210,8 @@
             </span>
         </footer>
     </div>
+
+    <x-pwa-status />
 </body>
 </html>
 

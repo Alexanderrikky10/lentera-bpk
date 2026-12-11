@@ -1,3 +1,20 @@
+<IfModule mod_mime.c>
+    # Manifest PWA — tanpa AddType, sebagian web server mengirim application/octet-stream.
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.webmanifest$">
+        Header set Cache-Control "public, max-age=3600"
+    </FilesMatch>
+
+    # Service worker harus selalu diperiksa ulang agar pembaruan langsung terdeteksi.
+    <Files "sw.js">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Service-Worker-Allowed "/"
+    </Files>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

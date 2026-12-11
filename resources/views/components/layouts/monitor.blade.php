@@ -21,8 +21,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <x-pwa-head />
     <title>{{ $title ? $title.' — '.config('app.name') : config('app.name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/public-motion.js', 'resources/js/pwa.js'])
 </head>
 <body class="min-h-screen bg-[#f4f7fc] text-ink antialiased">
     <div class="flex min-h-screen flex-col">
@@ -126,6 +127,8 @@
             </div>
         </footer>
     </div>
+
+    <x-pwa-status />
 </body>
 </html>
 
