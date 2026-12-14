@@ -45,6 +45,9 @@ it('opens the read-only monitor dashboard without login', function () {
         ->assertSee('Pemantauan Pemberitaan')
         ->assertSee('Mode pemantau publik')
         ->assertSee('Total Berita')
+        ->assertSee('Top 5 Isu')
+        ->assertSee('Top 5 Media')
+        ->assertDontSee('Top 5 Kategori')
         ->assertDontSee('/news/create', false)
         ->assertDontSee('/news/export', false)
         ->assertDontSee('/dashboard', false);
@@ -65,7 +68,7 @@ it('lists the public archive without edit, export, and create actions', function
         ->assertDontSee('/news/'.$visible->id.'/edit', false)
         ->assertDontSee('/news/export', false)
         ->assertDontSee('Tambah Berita')
-        ->assertDontSee('Ekspor CSV')
+        ->assertDontSee('Unduh Word')
         ->assertDontSee('Aksi');
 });
 

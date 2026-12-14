@@ -37,7 +37,7 @@ Arsip, analisis, tren, dan clustering pemberitaan<br>
 
 | | Fitur | Ringkasan |
 | :---: | --- | --- |
-| 📰 | **Monitoring Berita** | CRUD arsip, filter tanggal/media/kategori/isu, soft delete + halaman **Berita Terhapus**, deduplikasi URL (SHA-256), dan ekspor CSV yang aman dari formula injection. |
+| 📰 | **Monitoring Berita** | CRUD arsip, filter tanggal/media/kategori/isu, soft delete + halaman **Berita Terhapus**, deduplikasi URL (SHA-256), dan unduh dokumen Word (`.docx`) berformat kertas A4. |
 | 📊 | **Dashboard** | KPI, tren 12 bulan, distribusi kategori, top 5 isu & media, serta 10 berita terbaru — semuanya mengikuti filter. |
 | 🏆 | **Analisis** | Peringkat isu, kategori, dan media beserta persentase; klik baris membuka arsip terfilter. |
 | 📈 | **Trend Berita** | Harian/mingguan/bulanan, pembanding periode sebelumnya, dan 5 isu dengan kenaikan terbesar. |
@@ -207,7 +207,7 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 - **Akun nonaktif** tidak bisa login dan sesi yang sedang berjalan langsung dicabut pada request berikutnya.
 - **CSRF** aktif di semua form tulis; output Blade di-escape; URL berita hanya `http`/`https`.
 - **Otorisasi** diperiksa di server (middleware peran + FormRequest); Admin tidak bisa membuka area Superuser.
-- **Ekspor CSV** aman dari formula injection (`= + - @ TAB CR`).
+- **Unduh Word (`.docx`)** dibangun sebagai OOXML tanpa pustaka tambahan; seluruh teks di-escape (`&`, `<`, `>`, kutip) sehingga tidak bisa disisipi markup.
 - **Hapus permanen** hanya untuk berita yang sudah di-soft delete dan hanya Superuser.
 - **Header keamanan** global: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, CSP, dan HSTS saat HTTPS.
 - **Throttle clustering** 5 percobaan/menit untuk mencegah beban CPU berulang.
@@ -215,7 +215,7 @@ Aset dibuat dengan `npm run build` (font Instrument Sans di-self-host di `resour
 > [!NOTE]
 > CSP masih mengizinkan `'unsafe-inline'`/`'unsafe-eval'` karena Alpine.js dan konfigurasi Chart.js ditulis inline. Peningkatan opsional: CSP berbasis nonce.
 
-- **PWA tidak menyimpan data privat**: service worker hanya meng-cache aset statis dan halaman **publik/pemantau read-only**. Navigasi admin, ekspor CSV, pencarian, dan berkas Lensa privat selalu langsung ke jaringan (bila offline dialihkan ke `/offline`).
+- **PWA tidak menyimpan data privat**: service worker hanya meng-cache aset statis dan halaman **publik/pemantau read-only**. Navigasi admin, unduh Word, pencarian, dan berkas Lensa privat selalu langsung ke jaringan (bila offline dialihkan ke `/offline`).
 - **CSP** memuat `worker-src 'self'` dan `manifest-src 'self'` sehingga service worker hanya boleh dari origin aplikasi.
 - **Origin Vite dev** (`npm run dev`) dibaca dari `public/hot` lewat `App\Support\ViteDevServer`, tetapi **host IPv6 diabaikan** karena Chromium menganggap `http://[::1]:5173` sumber CSP **tidak valid** (satu token tidak valid membuat seluruh `style-src`/`script-src` ditolak). Server dev karena itu dikunci ke **`127.0.0.1:5173`** (`strictPort`) di `vite.config.js`; di produksi origin dev tidak pernah ditambahkan.
 

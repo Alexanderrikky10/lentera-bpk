@@ -21,7 +21,7 @@ class NewsService
     /**
      * Query dasar arsip berita beserta seluruh filter Monitoring Berita.
      *
-     * Dipakai oleh tabel arsip dan ekspor CSV supaya isinya selalu sama.
+     * Dipakai oleh tabel arsip dan unduhan Word supaya isinya selalu sama.
      *
      * @param  array<string, mixed>  $filters
      * @return Builder<News>
@@ -216,45 +216,6 @@ class NewsService
             'mediaSuggestions' => Media::orderBy('name')->pluck('name'),
             'issueSuggestions' => Issue::orderBy('name')->pluck('name'),
         ];
-    }
-
-    /**
-     * Baris CSV sesuai filter, sudah aman dari formula injection.
-     *
-     * @param  array<string, mixed>  $filters
-     * @return \Generator<int, array<int, string>>
-     */
-    public function exportRows(array $filters = []): \Generator
-    {
-        foreach ($this->filteredQuery($filters)->cursor() as $news) {
-            yield [
-                $this->csvCell($news->title),
-                $this->csvCell($news->media?->name),
-                $this->csvCell($news->category?->name),
-                $this->csvCell($news->issue?->name ?? ''),
-                $this->csvCell($news->published_at?->format('Y-m-d') ?? ''),
-                $this->csvCell($news->url),
-                $this->csvCell($news->summary),
-            ];
-        }
-    }
-
-    /**
-     * Cegah formula injection saat berkas dibuka di aplikasi lembar sebar.
-     */
-    public function csvCell(?string $value): string
-    {
-        $value = (string) $value;
-
-        if ($value === '') {
-            return '';
-        }
-
-        if (in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'".$value;
-        }
-
-        return $value;
     }
 
     protected function resolveIssue(mixed $issueName): ?Issue

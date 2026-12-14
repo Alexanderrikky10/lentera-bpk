@@ -7,13 +7,17 @@ use App\Http\Requests\News\StoreNewsRequest;
 use App\Http\Requests\News\UpdateNewsRequest;
 use App\Models\News;
 use App\Services\NewsService;
+use App\Services\NewsWordExportService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class NewsController extends Controller
 {
-    public function __construct(private readonly NewsService $newsService) {}
+    public function __construct(
+        private readonly NewsService $newsService,
+        private readonly NewsWordExportService $wordExport,
+    ) {}
 
     /**
      * Tabel arsip berita: 20 baris per halaman, filter lewat query string.
@@ -135,24 +139,16 @@ class NewsController extends Controller
     }
 
     /**
-     * Ekspor CSV sesuai filter yang sedang aktif.
+     * Unduh arsip berita sebagai dokumen Word (.docx) A4 sesuai filter yang sedang aktif.
      */
-    public function export(NewsFilterRequest $request): StreamedResponse
+    public function export(NewsFilterRequest $request): Response
     {
-        $filters = $request->filters();
-        $filename = 'berita-'.now()->format('Y-m-d-His').'.csv';
+        $filename = 'berita-'.now()->format('Y-m-d-His').'.docx';
 
-        return response()->streamDownload(function () use ($filters): void {
-            $handle = fopen('php://output', 'w');
-
-            fputcsv($handle, ['Judul', 'Media', 'Kategori', 'Isu', 'Tanggal Publikasi', 'URL', 'Ringkasan']);
-
-            foreach ($this->newsService->exportRows($filters) as $row) {
-                fputcsv($handle, $row);
-            }
-
-            fclose($handle);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response($this->wordExport->build($request->filters()), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     /**

@@ -29,6 +29,25 @@ function lensaVideo(string $name = 'kegiatan.mp4'): UploadedFile
 }
 
 /**
+ * Ambil isi salah satu bagian dari berkas .docx (arsip zip) untuk diperiksa di test.
+ */
+function docxEntry(string $binary, string $entry = 'word/document.xml'): string
+{
+    $path = tempnam(sys_get_temp_dir(), 'lentera-docx-test-');
+    file_put_contents($path, $binary);
+
+    $zip = new ZipArchive;
+    $zip->open($path);
+
+    $contents = (string) $zip->getFromName($entry);
+
+    $zip->close();
+    unlink($path);
+
+    return $contents;
+}
+
+/**
  * Payload form Tambah/Ubah Berita yang valid.
  *
  * @param  array<string, mixed>  $overrides

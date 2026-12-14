@@ -4,7 +4,7 @@ use App\Models\Media;
 use App\Models\News;
 use App\Models\User;
 
-it('exports the rows matched by the active filter', function () {
+it('downloads a word document matched by the active filter', function () {
     $admin = User::factory()->create();
 
     $mediaA = Media::factory()->create(['name' => 'Media A']);
@@ -13,6 +13,7 @@ it('exports the rows matched by the active filter', function () {
     News::factory()->create([
         'media_id' => $mediaA->id,
         'title' => 'Berita Media A',
+        'summary' => 'Ringkasan berita media A.',
         'published_at' => '2026-02-01',
     ]);
 
@@ -25,28 +26,48 @@ it('exports the rows matched by the active filter', function () {
     $response = $this->actingAs($admin)->get('/news/export?media_id='.$mediaA->id);
 
     $response->assertOk()
-        ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        ->assertDownload()
+        ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 
-    $csv = $response->streamedContent();
+    expect($response->headers->get('content-disposition'))->toContain('.docx');
 
-    expect($csv)->toContain('Judul,Media,Kategori,Isu,"Tanggal Publikasi",URL,Ringkasan')
-        ->and($csv)->toContain('Berita Media A')
-        ->and($csv)->not->toContain('Berita Media B');
+    $document = docxEntry($response->getContent());
+
+    expect($document)->toContain('Berita Media A')
+        ->toContain('Ringkasan berita media A.')
+        ->toContain('Media A')
+        ->toContain('Judul dan Tautan')
+        ->not->toContain('Berita Media B');
 });
 
-it('neutralises spreadsheet formulas in the export', function () {
+it('formats the word document for a4 paper', function () {
     $admin = User::factory()->create();
 
-    News::factory()->create([
-        'title' => '=HYPERLINK("https://evil.test")',
-        'summary' => '+1+1',
-        'published_at' => '2026-02-01',
-    ]);
+    News::factory()->create(['title' => 'Berita A4', 'url' => 'https://example.test/berita/a4']);
 
-    $csv = $this->actingAs($admin)->get('/news/export')->streamedContent();
+    $response = $this->actingAs($admin)->get('/news/export');
 
-    expect($csv)->toContain("'=HYPERLINK")
-        ->and($csv)->toContain("'+1+1");
+    $document = docxEntry($response->getContent());
+    $footer = docxEntry($response->getContent(), 'word/footer1.xml');
+
+    expect($document)
+        ->toContain('<w:pgSz w:w="11906" w:h="16838"/>')
+        ->toContain('<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"')
+        ->toContain('<w:tblW w:w="9638" w:type="dxa"/>')
+        ->toContain('<w:tblHeader/>')
+        ->toContain('<w:gridSpan w:val="6"/>')
+        ->and($footer)->toContain('NUMPAGES');
+
+    expect(@simplexml_load_string($document))->not->toBeFalse()
+        ->and(@simplexml_load_string($footer))->not->toBeFalse();
+});
+
+it('writes an empty state when no news matches the filter', function () {
+    $admin = User::factory()->create();
+
+    $document = docxEntry($this->actingAs($admin)->get('/news/export')->getContent());
+
+    expect($document)->toContain('Belum ada berita yang sesuai filter.');
 });
 
 it('never exports soft deleted news', function () {
@@ -55,8 +76,8 @@ it('never exports soft deleted news', function () {
     News::factory()->create(['title' => 'Berita Aktif']);
     News::factory()->create(['title' => 'Berita Terhapus'])->delete();
 
-    $csv = $this->actingAs($admin)->get('/news/export')->streamedContent();
+    $document = docxEntry($this->actingAs($admin)->get('/news/export')->getContent());
 
-    expect($csv)->toContain('Berita Aktif')
-        ->and($csv)->not->toContain('Berita Terhapus');
+    expect($document)->toContain('Berita Aktif')
+        ->not->toContain('Berita Terhapus');
 });

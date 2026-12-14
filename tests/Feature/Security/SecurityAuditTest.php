@@ -129,7 +129,7 @@ it('serves the public monitor as read-only without internal links', function () 
     foreach ($pages as $page) {
         $this->get($page)
             ->assertOk()
-            ->assertDontSee('Ekspor CSV')
+            ->assertDontSee('Unduh Word')
             ->assertDontSee('Tambah Berita')
             ->assertDontSee('Tambah Kategori')
             ->assertDontSee('Tambah Pengguna')
@@ -250,17 +250,19 @@ it('adds hardening headers to every response', function () {
         ->and($csp)->toContain("base-uri 'self'");
 });
 
-it('neutralises minus and at-sign formulas in the csv export', function () {
+it('escapes xml markup in the word export', function () {
     $admin = User::factory()->create();
 
     News::factory()->create([
-        'title' => '-2+3',
-        'summary' => '@SUM(1,1)',
+        'title' => '<script>alert("judul")</script> & Rekan',
+        'summary' => '<b>ringkasan</b>',
         'published_at' => '2026-02-01',
     ]);
 
-    $csv = $this->actingAs($admin)->get('/news/export')->streamedContent();
+    $document = docxEntry($this->actingAs($admin)->get('/news/export')->getContent());
 
-    expect($csv)->toContain("'-2+3")
-        ->and($csv)->toContain("'@SUM(1,1)");
+    expect($document)
+        ->toContain('&lt;script&gt;alert(&quot;judul&quot;)&lt;/script&gt; &amp; Rekan')
+        ->toContain('&lt;b&gt;ringkasan&lt;/b&gt;')
+        ->not->toContain('<script>');
 });
