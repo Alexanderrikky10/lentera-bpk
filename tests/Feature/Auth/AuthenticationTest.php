@@ -18,6 +18,14 @@ it('renders the login screen', function () {
         ->assertSee('Username');
 });
 
+it('shows a fill-in reminder for every field on the login form', function () {
+    $this->get('/login')
+        ->assertOk()
+        ->assertSee('Kolom bertanda')
+        ->assertSee('Wajib diisi. Tulis username akun yang diberikan Superuser (bukan email), maksimal 50 karakter.')
+        ->assertSee('Wajib diisi. Tulis kata sandi akun Anda; klik ikon mata untuk melihat isinya.');
+});
+
 it('renders the public landing page at the root path', function () {
     $this->get('/')
         ->assertOk()

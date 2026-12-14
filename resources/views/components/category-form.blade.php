@@ -7,8 +7,23 @@
         @method($method)
     @endif
 
+    @if ($errors->any())
+        <div role="alert" class="rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-3 text-[12.5px] font-medium text-accent">
+            Ada isian yang belum sesuai. Periksa kembali pesan pada kolom bertanda
+            <span aria-hidden="true">*</span> di bawah ini.
+        </div>
+    @endif
+
+    <p class="rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 text-[12.5px] text-muted">
+        Kolom bertanda <span class="font-semibold text-accent" aria-hidden="true">*</span> wajib diisi.
+        Ikuti keterangan di bawah kolom, lalu tekan
+        <span class="font-semibold text-ink">{{ $submitLabel }}</span>.
+    </p>
+
     <div>
-        <label for="name" class="label">Nama kategori</label>
+        <label for="name" class="label">
+            Nama kategori <span class="text-accent" aria-hidden="true">*</span>
+        </label>
         <input
             id="name"
             name="name"
@@ -18,8 +33,12 @@
             autofocus
             value="{{ old('name', $category?->name) }}"
             placeholder="Contoh: Pemeriksaan Keuangan"
+            aria-describedby="name-hint"
             class="field"
         >
+        <p id="name-hint" class="mt-1 text-[11.5px] text-muted-soft">
+            Wajib diisi. Tulis nama kategori yang jelas dan tidak sama dengan kategori lain, maksimal 100 karakter.
+        </p>
         @error('name')
             <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
         @enderror

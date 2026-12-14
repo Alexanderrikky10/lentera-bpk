@@ -201,3 +201,19 @@ it('shows the news detail page', function () {
         ->assertSee('Judul Detail Berita')
         ->assertSee($news->url);
 });
+
+it('shows a fill-in reminder for every field on the archive form', function () {
+    $admin = User::factory()->create();
+
+    $this->actingAs($admin)
+        ->get(route('news.create'))
+        ->assertOk()
+        ->assertSee('Kolom bertanda')
+        ->assertSee('Wajib diisi. Tulis judul sesuai berita aslinya, maksimal 255 karakter.')
+        ->assertSee('Wajib diisi. Mulai mengetik untuk memilih media yang sudah ada')
+        ->assertSee('Wajib diisi. Pilih tanggal berita diterbitkan, tidak boleh melebihi hari ini.')
+        ->assertSee('Wajib diisi. Tempel tautan lengkap berita')
+        ->assertSee('Wajib dipilih. Pilih satu kategori yang paling sesuai dengan isi berita.')
+        ->assertSee('Tidak wajib diisi. Mulai mengetik untuk memilih isu yang sudah ada')
+        ->assertSee('Wajib diisi. Ringkas inti berita dalam beberapa kalimat, maksimal 5000 karakter.');
+});

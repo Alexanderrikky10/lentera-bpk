@@ -87,8 +87,23 @@
                 @method($method)
             @endif
 
+            @if ($errors->hasAny(['name', 'lensa_category_id', 'activity_date', 'description', 'file']))
+                <div role="alert" class="rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-3 text-[12.5px] font-medium text-accent">
+                    Ada isian yang belum sesuai. Periksa kembali pesan pada kolom bertanda
+                    <span aria-hidden="true">*</span> di bawah ini.
+                </div>
+            @endif
+
+            <p class="rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 text-[12.5px] text-muted">
+                Kolom bertanda <span class="font-semibold text-accent" aria-hidden="true">*</span> wajib diisi.
+                Ikuti keterangan di bawah setiap kolom, lalu tekan
+                <span class="font-semibold text-ink">{{ $submitLabel }}</span>.
+            </p>
+
             <div>
-                <label for="name" class="label">Nama kegiatan</label>
+                <label for="name" class="label">
+                    Nama kegiatan <span class="text-accent" aria-hidden="true">*</span>
+                </label>
                 <input
                     id="name"
                     name="name"
@@ -97,8 +112,12 @@
                     required
                     value="{{ old('name', $document?->name) }}"
                     placeholder="Contoh: Rapat Koordinasi Pemeriksaan"
+                    aria-describedby="name-hint"
                     class="field"
                 >
+                <p id="name-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                    Wajib diisi. Tulis nama kegiatan sesuai dokumentasi, maksimal 200 karakter.
+                </p>
                 @error('name')
                     <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                 @enderror
@@ -106,9 +125,11 @@
 
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="lensa_category_id" class="label">Kategori kegiatan</label>
+                    <label for="lensa_category_id" class="label">
+                        Kategori kegiatan <span class="text-accent" aria-hidden="true">*</span>
+                    </label>
                     <div class="flex items-center gap-2">
-                        <select id="lensa_category_id" name="lensa_category_id" x-ref="categorySelect" class="field mt-1" required>
+                        <select id="lensa_category_id" name="lensa_category_id" x-ref="categorySelect" class="field mt-1" required aria-describedby="lensa-category-id-hint">
                             <option value="">Pilih kategori</option>
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}" @selected((string) $selectedCategory === (string) $category->id)>
@@ -124,22 +145,36 @@
                             Tambah
                         </button>
                     </div>
+                    <p id="lensa-category-id-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                        Wajib dipilih. Pilih kategori kegiatan; klik tombol Tambah bila kategori belum tersedia.
+                    </p>
+                    @if (count($categories) === 0)
+                        <p class="mt-1 text-[11.5px] text-accent">
+                            Belum ada kategori. Klik tombol Tambah untuk membuat kategori baru.
+                        </p>
+                    @endif
                     @error('lensa_category_id')
                         <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="activity_date" class="label">Tanggal kegiatan</label>
+                    <label for="activity_date" class="label">
+                        Tanggal kegiatan <span class="text-accent" aria-hidden="true">*</span>
+                    </label>
                     <input
                         id="activity_date"
                         name="activity_date"
                         type="date"
                         required
                         max="{{ now()->toDateString() }}"
+                        aria-describedby="activity-date-hint"
                         value="{{ old('activity_date', $document?->activity_date?->format('Y-m-d') ?? now()->toDateString()) }}"
                         class="field"
                     >
+                    <p id="activity-date-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                        Wajib diisi. Pilih tanggal kegiatan, tidak boleh melebihi hari ini.
+                    </p>
                     @error('activity_date')
                         <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror
@@ -147,15 +182,21 @@
             </div>
 
             <div>
-                <label for="description" class="label">Deskripsi</label>
+                <label for="description" class="label">
+                    Deskripsi <span class="font-normal text-muted-soft">(opsional)</span>
+                </label>
                 <textarea
                     id="description"
                     name="description"
                     rows="3"
                     maxlength="5000"
                     placeholder="Keterangan singkat dokumentasi…"
+                    aria-describedby="description-hint"
                     class="field"
                 >{{ old('description', $document?->description) }}</textarea>
+                <p id="description-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                    Tidak wajib diisi. Keterangan singkat dokumentasi, maksimal 5000 karakter.
+                </p>
                 @error('description')
                     <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                 @enderror
@@ -163,7 +204,10 @@
 
             <div>
                 <label for="file" class="label">
-                    Berkas dokumentasi {{ $isEdit ? '(kosongkan bila tidak diganti)' : '' }}
+                    Berkas dokumentasi @unless ($isEdit)<span class="text-accent" aria-hidden="true">*</span>@endunless
+                    @if ($isEdit)
+                        <span class="font-normal text-muted-soft">(kosongkan bila tidak diganti)</span>
+                    @endif
                 </label>
                 <input
                     id="file"
@@ -172,10 +216,15 @@
                     accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
                     @required(! $isEdit)
                     x-on:change="chooseFile($event)"
+                    aria-describedby="file-hint"
                     class="mt-1 block w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-sm text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-brand/10 file:px-3 file:py-1.5 file:text-[12px] file:font-semibold file:text-brand"
                 >
-                <p class="mt-1 text-[11.5px] text-muted-soft">
-                    Foto JPG/PNG/WebP maks 10 MB, atau video MP4/WebM maks 50 MB.
+                <p id="file-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                    @if ($isEdit)
+                        Kosongkan bila tidak diganti. Foto JPG/PNG/WebP maks 10 MB, atau video MP4/WebM maks 50 MB.
+                    @else
+                        Wajib dipilih. Foto JPG/PNG/WebP maks 10 MB, atau video MP4/WebM maks 50 MB.
+                    @endif
                 </p>
                 @error('file')
                     <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
@@ -215,7 +264,9 @@
                 @csrf
 
                 <div>
-                    <label for="category_name" class="label">Nama kategori</label>
+                    <label for="category_name" class="label">
+                        Nama kategori <span class="text-accent" aria-hidden="true">*</span>
+                    </label>
                     <input
                         id="category_name"
                         name="category_name"
@@ -224,8 +275,12 @@
                         required
                         x-model="categoryName"
                         placeholder="Contoh: Rapat Koordinasi"
+                        aria-describedby="category-name-hint"
                         class="field"
                     >
+                    <p id="category-name-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                        Wajib diisi. Tulis nama kategori baru, maksimal 100 karakter.
+                    </p>
                     @error('category_name')
                         <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror

@@ -25,11 +25,18 @@
                 Menampilkan {{ $categories->firstItem() }}–{{ $categories->lastItem() }} dari {{ $categories->total() }} kategori
             </p>
 
+            <p class="mb-3 rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 text-[12.5px] text-muted">
+                Kolom nama kategori bertanda <span class="font-semibold text-accent" aria-hidden="true">*</span> wajib diisi,
+                maksimal 100 karakter. Tekan <span class="font-semibold text-ink">Simpan</span> untuk memperbarui nama kategori.
+            </p>
+
             <div class="overflow-x-auto">
                 <table class="w-full text-[13.5px]">
                     <thead>
                         <tr class="border-b border-line">
-                            <th class="table-head px-4 pb-3">Nama kategori</th>
+                            <th class="table-head px-4 pb-3">
+                                Nama kategori <span class="text-accent" aria-hidden="true">*</span>
+                            </th>
                             <th class="table-head px-4 pb-3">Dipakai</th>
                             <th class="table-head px-4 pb-3 text-right">Aksi</th>
                         </tr>
@@ -53,6 +60,7 @@
                                             maxlength="100"
                                             required
                                             aria-label="Nama kategori {{ $category->name }}"
+                                            title="Wajib diisi, maksimal 100 karakter"
                                             class="field mt-0 w-64"
                                         >
                                         <button type="submit" class="text-[13px] font-medium text-brand hover:text-brand/80">

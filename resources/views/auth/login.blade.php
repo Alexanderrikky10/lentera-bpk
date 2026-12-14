@@ -36,7 +36,7 @@
                 </div>
             </div>
 
-            <h1 class="mt-6 text-[21px] font-bold leading-tight tracking-tight text-ink">Masuk sebagai Admin atau Superuser</h1>
+            <h1 class="mt-6 text-[21px] font-bold leading-tight tracking-tight text-ink">Masukkan Username</h1>
             <p class="mt-1.5 text-[12.5px] leading-relaxed text-muted">
                 Gunakan username dan kata sandi akun yang diberikan oleh Superuser untuk mengelola arsip dan analisis pemberitaan. Mode pemantauan publik tidak memerlukan akun.
             </p>
@@ -44,8 +44,23 @@
             <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-4">
                 @csrf
 
+                @if ($errors->any())
+                    <div role="alert" class="rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-3 text-[12.5px] font-medium text-accent">
+                        Ada isian yang belum sesuai. Periksa kembali pesan pada kolom bertanda
+                        <span aria-hidden="true">*</span> di bawah ini.
+                    </div>
+                @endif
+
+                <p class="rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 text-[12.5px] text-muted">
+                    Kolom bertanda <span class="font-semibold text-accent" aria-hidden="true">*</span> wajib diisi.
+                    Isi username dan kata sandi akun Anda, lalu tekan
+                    <span class="font-semibold text-ink">Masuk</span>.
+                </p>
+
                 <div>
-                    <label for="username" class="label">Username</label>
+                    <label for="username" class="label">
+                        Username <span class="text-accent" aria-hidden="true">*</span>
+                    </label>
                     <input
                         id="username"
                         name="username"
@@ -56,17 +71,24 @@
                         autocomplete="username"
                         autocapitalize="none"
                         spellcheck="false"
+                        maxlength="50"
                         placeholder="superuser"
+                        aria-describedby="username-hint{{ $errors->has('username') ? ' username-error' : '' }}"
                         class="field"
-                        @error('username') aria-invalid="true" aria-describedby="username-error" @enderror
+                        @error('username') aria-invalid="true" @enderror
                     >
+                    <p id="username-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                        Wajib diisi. Tulis username akun yang diberikan Superuser (bukan email), maksimal 50 karakter.
+                    </p>
                     @error('username')
                         <p id="username-error" class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div>
-                    <label for="password" class="label">Kata sandi</label>
+                    <label for="password" class="label">
+                        Kata sandi <span class="text-accent" aria-hidden="true">*</span>
+                    </label>
                     <div x-data="{ show: false }" class="relative">
                         <input
                             id="password"
@@ -76,8 +98,9 @@
                             required
                             autocomplete="current-password"
                             placeholder="••••••••"
+                            aria-describedby="password-hint{{ $errors->has('password') ? ' password-error' : '' }}"
                             class="field pr-11"
-                            @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
+                            @error('password') aria-invalid="true" @enderror
                         >
                         <button
                             type="button"
@@ -94,6 +117,9 @@
                             </svg>
                         </button>
                     </div>
+                    <p id="password-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                        Wajib diisi. Tulis kata sandi akun Anda; klik ikon mata untuk melihat isinya.
+                    </p>
                     @error('password')
                         <p id="password-error" class="mt-1 text-[12px] text-accent">{{ $message }}</p>
                     @enderror

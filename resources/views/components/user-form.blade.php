@@ -18,8 +18,23 @@
         </div>
     @endif
 
+    @if ($errors->hasAny(['name', 'username', 'email', 'role', 'password']))
+        <div role="alert" class="rounded-xl border border-accent/20 bg-accent/[0.06] px-4 py-3 text-[12.5px] font-medium text-accent">
+            Ada isian yang belum sesuai. Periksa kembali pesan pada kolom bertanda
+            <span aria-hidden="true">*</span> di bawah ini.
+        </div>
+    @endif
+
+    <p class="rounded-xl border border-brand/15 bg-brand/[0.04] px-4 py-3 text-[12.5px] text-muted">
+        Kolom bertanda <span class="font-semibold text-accent" aria-hidden="true">*</span> wajib diisi.
+        Ikuti keterangan di bawah setiap kolom, lalu tekan
+        <span class="font-semibold text-ink">{{ $submitLabel }}</span>.
+    </p>
+
     <div>
-        <label for="name" class="label">Nama lengkap</label>
+        <label for="name" class="label">
+            Nama lengkap <span class="text-accent" aria-hidden="true">*</span>
+        </label>
         <input
             id="name"
             name="name"
@@ -29,8 +44,12 @@
             autofocus
             value="{{ old('name', $account?->name) }}"
             placeholder="Contoh: Administrator"
+            aria-describedby="name-hint"
             class="field"
         >
+        <p id="name-hint" class="mt-1 text-[11.5px] text-muted-soft">
+            Wajib diisi. Tulis nama lengkap pemilik akun, maksimal 255 karakter.
+        </p>
         @error('name')
             <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
         @enderror
@@ -38,7 +57,9 @@
 
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
-            <label for="username" class="label">Nama pengguna</label>
+            <label for="username" class="label">
+                Nama pengguna <span class="text-accent" aria-hidden="true">*</span>
+            </label>
             <input
                 id="username"
                 name="username"
@@ -48,16 +69,21 @@
                 autocomplete="off"
                 value="{{ old('username', $account?->username) }}"
                 placeholder="admin2"
+                aria-describedby="username-hint"
                 class="field"
             >
-            <p class="mt-1 text-[11.5px] text-muted-soft">Dipakai untuk masuk. Huruf kecil, tanpa spasi.</p>
+            <p id="username-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                Wajib diisi. Dipakai untuk masuk; huruf kecil, angka, titik, garis bawah, atau tanda hubung, 3–50 karakter.
+            </p>
             @error('username')
                 <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
             @enderror
         </div>
 
         <div>
-            <label for="email" class="label">Email</label>
+            <label for="email" class="label">
+                Email <span class="text-accent" aria-hidden="true">*</span>
+            </label>
             <input
                 id="email"
                 name="email"
@@ -67,8 +93,12 @@
                 autocomplete="off"
                 value="{{ old('email', $account?->email) }}"
                 placeholder="nama@lentera.test"
+                aria-describedby="email-hint"
                 class="field"
             >
+            <p id="email-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                Wajib diisi. Gunakan alamat email aktif, maksimal 255 karakter.
+            </p>
             @error('email')
                 <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
             @enderror
@@ -76,15 +106,19 @@
     </div>
 
     <div>
-        <label for="role" class="label">Peran</label>
-        <select id="role" name="role" class="field" required>
+        <label for="role" class="label">
+            Peran <span class="text-accent" aria-hidden="true">*</span>
+        </label>
+        <select id="role" name="role" class="field" required aria-describedby="role-hint">
             @foreach (\App\Enums\Role::cases() as $roleOption)
                 <option value="{{ $roleOption->value }}" @selected($currentRole === $roleOption->value)>
                     {{ $roleOption->label() }}
                 </option>
             @endforeach
         </select>
-        <p class="mt-1 text-[11.5px] text-muted-soft">Superuser dapat mengelola akun dan menghapus permanen berita.</p>
+        <p id="role-hint" class="mt-1 text-[11.5px] text-muted-soft">
+            Wajib dipilih. Superuser dapat mengelola akun dan menghapus permanen berita.
+        </p>
         @error('role')
             <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
         @enderror
@@ -92,7 +126,9 @@
 
     <div class="grid gap-4 sm:grid-cols-2">
         <div>
-            <label for="password" class="label">Kata sandi</label>
+            <label for="password" class="label">
+                Kata sandi @unless ($isEdit)<span class="text-accent" aria-hidden="true">*</span>@endunless
+            </label>
             <input
                 id="password"
                 name="password"
@@ -100,12 +136,17 @@
                 minlength="8"
                 @required(! $isEdit)
                 autocomplete="new-password"
+                aria-describedby="password-hint"
                 class="field"
             >
             @if ($isEdit)
-                <p class="mt-1 text-[11.5px] text-muted-soft">Kosongkan bila tidak ingin mengubah kata sandi.</p>
+                <p id="password-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                    Kosongkan bila tidak ingin mengubah kata sandi. Bila diisi, minimal 8 karakter.
+                </p>
             @else
-                <p class="mt-1 text-[11.5px] text-muted-soft">Minimal 8 karakter.</p>
+                <p id="password-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                    Wajib diisi. Minimal 8 karakter.
+                </p>
             @endif
             @error('password')
                 <p class="mt-1 text-[12px] text-accent">{{ $message }}</p>
@@ -113,15 +154,26 @@
         </div>
 
         <div>
-            <label for="password_confirmation" class="label">Ulangi kata sandi</label>
+            <label for="password_confirmation" class="label">
+                Ulangi kata sandi @unless ($isEdit)<span class="text-accent" aria-hidden="true">*</span>@endunless
+            </label>
             <input
                 id="password_confirmation"
                 name="password_confirmation"
                 type="password"
                 minlength="8"
+                @required(! $isEdit)
                 autocomplete="new-password"
+                aria-describedby="password-confirmation-hint"
                 class="field"
             >
+            <p id="password-confirmation-hint" class="mt-1 text-[11.5px] text-muted-soft">
+                @if ($isEdit)
+                    Ketik ulang kata sandi yang sama bila menggantinya.
+                @else
+                    Wajib diisi. Ketik ulang kata sandi yang sama dengan kolom sebelumnya.
+                @endif
+            </p>
         </div>
     </div>
 
