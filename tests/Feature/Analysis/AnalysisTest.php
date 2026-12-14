@@ -55,6 +55,24 @@ it('ranks categories, issues, and media with counts and percentages', function (
         ->and($response->viewData('newsWithoutIssue'))->toBe(1);
 });
 
+it('renders the issue ranking as a doughnut chart', function () {
+    $admin = User::factory()->create();
+    $issue = Issue::factory()->create(['name' => 'Dana Desa']);
+
+    News::factory()->create([
+        'issue_id' => $issue->id,
+        'published_at' => now()->toDateString(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/analysis')
+        ->assertOk()
+        ->assertSee('Peringkat Isu')
+        ->assertSee('issue-chart')
+        ->assertSee('Dana Desa')
+        ->assertDontSee('Belum ada isu');
+});
+
 it('links every ranking row to the filtered archive', function () {
     $admin = User::factory()->create();
     $issue = Issue::factory()->create(['name' => 'Dana Desa']);
