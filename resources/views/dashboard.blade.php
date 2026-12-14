@@ -16,6 +16,23 @@
         $chartColors = ['#004AAD', '#FDB715', '#7FA6D9', '#FFD873', '#2F8F5B', '#C9CDD4'];
         $dashboardUrl = $monitor ? route('pemantau.index') : route('dashboard');
         $newsShowRoute = $monitor ? 'pemantau.news.show' : 'news.show';
+
+        // Admin/Superuser melihat Top 5 Kategori; halaman pemantau publik tetap Top 5 Isu.
+        $featuredRanking = $monitor
+            ? [
+                'title' => 'Top 5 Isu',
+                'description' => 'Isu paling banyak diberitakan',
+                'rows' => $issueStats,
+                'emptyTitle' => 'Belum ada isu',
+                'emptyDescription' => 'Isu terisi saat berita ditambahkan dengan isu/kasus terkait.',
+            ]
+            : [
+                'title' => 'Top 5 Kategori',
+                'description' => 'Kategori paling banyak diberitakan',
+                'rows' => $categoryStats->take(5),
+                'emptyTitle' => 'Belum ada kategori',
+                'emptyDescription' => 'Kategori terisi saat berita ditambahkan.',
+            ];
     @endphp
 
     <x-card class="mb-4">
@@ -218,15 +235,15 @@
     </script>
 
     <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <x-card title="Top 5 Isu" description="Isu paling banyak diberitakan">
-            @if ($issueStats->isEmpty())
+        <x-card :title="$featuredRanking['title']" :description="$featuredRanking['description']">
+            @if ($featuredRanking['rows']->isEmpty())
                 <x-empty-state
-                    title="Belum ada isu"
-                    description="Isu terisi saat berita ditambahkan dengan isu/kasus terkait."
+                    :title="$featuredRanking['emptyTitle']"
+                    :description="$featuredRanking['emptyDescription']"
                 />
             @else
                 <ol class="space-y-3">
-                    @foreach ($issueStats as $index => $row)
+                    @foreach ($featuredRanking['rows'] as $index => $row)
                         <li class="flex items-center gap-3">
                             <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-[11px] font-bold text-muted">
                                 {{ $index + 1 }}

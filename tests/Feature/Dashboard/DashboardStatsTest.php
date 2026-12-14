@@ -90,6 +90,27 @@ it('aggregates the news distribution per category with percentages', function ()
         ->and($categories[1]->percentage)->toBe(25.0);
 });
 
+it('lists the top five categories beside the top five media', function () {
+    $admin = User::factory()->create();
+
+    foreach (range(1, 6) as $index) {
+        $category = Category::factory()->create(['name' => 'Kategori '.$index]);
+        News::factory()->count(7 - $index)->create(['category_id' => $category->id]);
+    }
+
+    $media = Media::factory()->create(['name' => 'Pontianak Post']);
+    News::factory()->create(['media_id' => $media->id]);
+
+    $response = $this->actingAs($admin)->get('/dashboard');
+
+    $response->assertOk()
+        ->assertSeeInOrder(['Top 5 Kategori', 'Kategori 1', 'Kategori 2', 'Kategori 3', 'Kategori 4', 'Kategori 5'])
+        ->assertSee('Top 5 Media')
+        ->assertDontSee('Top 5 Isu');
+
+    expect($response->viewData('categoryStats')->take(5))->toHaveCount(5);
+});
+
 it('lists the top issues and media', function () {
     $admin = User::factory()->create();
 
