@@ -47,7 +47,7 @@ class TrendController extends Controller
             'trend' => $trend,
             'change' => $change,
             'peak' => $peak,
-            'issueGrowth' => $this->newsStats->issueGrowth($filters, $from, $to, 5),
+            'categoryGrowth' => $this->newsStats->categoryGrowth($filters, $from, $to, 5),
         ]));
     }
 }

@@ -93,31 +93,35 @@ it('filters the trend by category and issue', function () {
         ->and($byIssue->viewData('trend')['current_total'])->toBe(1);
 });
 
-it('ranks the five issues with the biggest growth', function () {
+it('ranks the five categories with the biggest growth', function () {
     $admin = User::factory()->create();
 
-    $rising = Issue::factory()->create(['name' => 'Dana Desa']);
-    $steady = Issue::factory()->create(['name' => 'Infrastruktur']);
-    $fresh = Issue::factory()->create(['name' => 'Baru Muncul']);
+    $rising = Category::factory()->create(['name' => 'Pemeriksaan Keuangan']);
+    $steady = Category::factory()->create(['name' => 'Kelembagaan']);
+    $fresh = Category::factory()->create(['name' => 'Baru Muncul']);
 
-    News::factory()->count(3)->create(['issue_id' => $rising->id, 'published_at' => '2026-03-10']);
-    News::factory()->create(['issue_id' => $rising->id, 'published_at' => '2026-02-10']);
-    News::factory()->count(2)->create(['issue_id' => $steady->id, 'published_at' => '2026-03-11']);
-    News::factory()->count(2)->create(['issue_id' => $steady->id, 'published_at' => '2026-02-11']);
-    News::factory()->create(['issue_id' => $fresh->id, 'published_at' => '2026-03-20']);
+    News::factory()->count(3)->create(['category_id' => $rising->id, 'published_at' => '2026-03-10']);
+    News::factory()->create(['category_id' => $rising->id, 'published_at' => '2026-02-10']);
+    News::factory()->count(2)->create(['category_id' => $steady->id, 'published_at' => '2026-03-11']);
+    News::factory()->count(2)->create(['category_id' => $steady->id, 'published_at' => '2026-02-11']);
+    News::factory()->create(['category_id' => $fresh->id, 'published_at' => '2026-03-20']);
 
-    $growth = $this->actingAs($admin)
-        ->get('/trends?date_from=2026-03-01&date_to=2026-03-31')
-        ->viewData('issueGrowth');
+    $response = $this->actingAs($admin)
+        ->get('/trends?date_from=2026-03-01&date_to=2026-03-31');
+
+    $growth = $response->viewData('categoryGrowth');
+
+    $response->assertSee('5 Kategori dengan Kenaikan Terbesar')
+        ->assertDontSee('5 Isu dengan Kenaikan Terbesar');
 
     expect($growth)->toHaveCount(3)
-        ->and($growth->first()->name)->toBe('Dana Desa')
+        ->and($growth->first()->name)->toBe('Pemeriksaan Keuangan')
         ->and((int) $growth->first()->total)->toBe(3)
         ->and((int) $growth->first()->previous)->toBe(1)
         ->and((int) $growth->first()->delta)->toBe(2)
         ->and($growth->first()->percentage)->toBe(200.0)
         ->and($growth->firstWhere('name', 'Baru Muncul')->percentage)->toBeNull()
-        ->and($growth->last()->name)->toBe('Infrastruktur')
+        ->and($growth->last()->name)->toBe('Kelembagaan')
         ->and($growth->last()->percentage)->toBe(0.0);
 });
 
@@ -133,7 +137,7 @@ it('renders zero for an empty period', function () {
         ->and($response->viewData('peak'))->toBeNull();
 
     $response->assertSee('nilai 0')
-        ->assertSee('Belum ada isu pada periode ini');
+        ->assertSee('Belum ada kategori pada periode ini');
 });
 
 it('ignores soft deleted news in the trend', function () {

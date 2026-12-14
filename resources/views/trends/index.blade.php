@@ -227,25 +227,25 @@
         </div>
     </x-card>
 
-    <x-card class="mt-4" title="5 Isu dengan Kenaikan Terbesar" description="Periode ini dibanding periode sebelumnya">
-        @if ($issueGrowth->isEmpty())
+    <x-card class="mt-4" title="5 Kategori dengan Kenaikan Terbesar" description="Periode ini dibanding periode sebelumnya">
+        @if ($categoryGrowth->isEmpty())
             <x-empty-state
-                title="Belum ada isu pada periode ini"
-                description="Tambahkan isu/kasus terkait pada berita agar peringkat kenaikan tampil."
+                title="Belum ada kategori pada periode ini"
+                description="Kategori terisi otomatis saat berita ditambahkan."
             />
         @else
             <div class="overflow-x-auto">
                 <table class="w-full text-[13.5px]">
                     <thead>
                         <tr class="border-b border-line">
-                            <th class="table-head px-4 pb-3">Isu</th>
+                            <th class="table-head px-4 pb-3">Kategori</th>
                             <th class="table-head px-4 pb-3 text-right">Periode ini</th>
                             <th class="table-head px-4 pb-3 text-right">Sebelumnya</th>
                             <th class="table-head px-4 pb-3 text-right">Kenaikan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-line">
-                        @foreach ($issueGrowth as $row)
+                        @foreach ($categoryGrowth as $row)
                             <tr class="hover:bg-black/[0.015]">
                                 <td class="table-cell font-medium text-ink">{{ $row->name }}</td>
                                 <td class="table-cell text-right text-ink">{{ $format((int) $row->total) }}</td>

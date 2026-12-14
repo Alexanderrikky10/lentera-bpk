@@ -199,12 +199,35 @@ class NewsStatsService
     }
 
     /**
-     * Lima isu dengan kenaikan terbesar dibanding periode sebelumnya.
+     * Lima kategori dengan kenaikan terbesar dibanding periode sebelumnya.
      *
      * @param  array<string, mixed>  $filters
      * @return Collection<int, object>
      */
-    public function issueGrowth(array $filters, string $from, string $to, int $limit = 5): Collection
+    public function categoryGrowth(array $filters, string $from, string $to, int $limit = 5): Collection
+    {
+        return $this->growthBy('categories', 'news.category_id', $filters, $from, $to, $limit);
+    }
+
+    /**
+     * Jumlah berita per kategori (kolom hasil: group_id, name, total) — dikunci per id kategori.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, object>
+     */
+    public function categoryCounts(array $filters = []): Collection
+    {
+        return $this->groupCounts('categories', 'news.category_id', $filters);
+    }
+
+    /**
+     * Peringkat kenaikan per dimensi (tabel + foreign key) antara periode terpilih
+     * dan periode sebelumnya yang sama panjang.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Collection<int, object>
+     */
+    protected function growthBy(string $table, string $foreignKey, array $filters, string $from, string $to, int $limit): Collection
     {
         $start = CarbonImmutable::parse($from)->startOfDay();
         $end = CarbonImmutable::parse($to)->startOfDay();
@@ -213,12 +236,12 @@ class NewsStatsService
         $previousEnd = $start->subDay();
         $previousStart = $previousEnd->subDays($days - 1);
 
-        $current = $this->issueCounts(array_merge($filters, [
+        $current = $this->groupCounts($table, $foreignKey, array_merge($filters, [
             'date_from' => $start->toDateString(),
             'date_to' => $end->toDateString(),
         ]));
 
-        $previous = $this->issueCounts(array_merge($filters, [
+        $previous = $this->groupCounts($table, $foreignKey, array_merge($filters, [
             'date_from' => $previousStart->toDateString(),
             'date_to' => $previousEnd->toDateString(),
         ]));
@@ -241,17 +264,17 @@ class NewsStatsService
     }
 
     /**
-     * Jumlah berita per isu (kolom hasil: group_id, name, total) — dikunci per id isu.
+     * Jumlah berita per nilai dimensi (kolom hasil: group_id, name, total) — dikunci per id.
      *
      * @param  array<string, mixed>  $filters
      * @return Collection<int, object>
      */
-    public function issueCounts(array $filters = []): Collection
+    protected function groupCounts(string $table, string $foreignKey, array $filters): Collection
     {
         return $this->baseQuery($filters)
-            ->join('issues', 'issues.id', '=', 'news.issue_id')
-            ->selectRaw('issues.id as group_id, issues.name as name, count(*) as total')
-            ->groupBy('issues.id', 'issues.name')
+            ->join($table, $table.'.id', '=', $foreignKey)
+            ->selectRaw($table.'.id as group_id, '.$table.'.name as name, count(*) as total')
+            ->groupBy($table.'.id', $table.'.name')
             ->get()
             ->keyBy('group_id');
     }
