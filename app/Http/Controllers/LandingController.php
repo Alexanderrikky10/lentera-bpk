@@ -7,7 +7,9 @@ use Illuminate\View\View;
 
 class LandingController extends Controller
 {
-    public function __construct(private readonly NewsStatsService $newsStats) {}
+    public function __construct(private readonly NewsStatsService $newsStats)
+    {
+    }
 
     /**
      * Beranda publik: ringkasan angka arsip + pintu masuk pemantauan dan login.
@@ -18,7 +20,7 @@ class LandingController extends Controller
     {
         return view('landing', [
             'summary' => $this->newsStats->summary(),
-            'latest' => $this->newsStats->latestNews([], 5),
+            'latest' => $this->newsStats->latestNews([], 3),
         ]);
     }
 }
